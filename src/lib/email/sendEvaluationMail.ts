@@ -1,0 +1,72 @@
+import { generateReminder30Template } from './templates/reminder30'
+import { generateReminder60Template } from './templates/reminder60'
+import { generateReminder90Template } from './templates/reminder90'
+import { formatDate } from '@/lib/utils/dateUtils'
+import EmailLog from '@/models/EmailLog'
+import { createTransporter, FROM_ADDRESS, CC_ADDRESS } from '@/lib/email/transporter'
+
+interface SendMailParams {
+  employeeId: string
+  employeeName: string
+  employeeCode: string
+  department: string
+  joiningDate: Date | string
+  evaluatorName: string
+  evaluatorEmail: string
+  evaluatorToken: string
+  period: 30 | 60 | 90
+  dayTrigger: number
+}
+
+export async function sendEvaluationMail(params: SendMailParams): Promise<boolean> {
+  const {
+    employeeId, employeeName, employeeCode, department, joiningDate,
+    evaluatorName, evaluatorEmail, evaluatorToken, period, dayTrigger,
+  } = params
+
+  // Skip if already sent for this exact trigger day
+  const alreadySent = await EmailLog.findOne({ employeeId, evaluatorEmail, period, dayTrigger })
+  if (alreadySent) {
+    console.log(`[SKIP] Already sent to ${evaluatorEmail} day ${dayTrigger} (${period}-day)`)
+    return false
+  }
+
+  const evaluationLink = `${process.env.APP_BASE_URL}/evaluate/${evaluatorToken}`
+  const isFinalReminder = dayTrigger === period
+
+  const templateData = {
+    evaluatorName, employeeName, employeeCode, department,
+    joiningDate: formatDate(joiningDate),
+    evaluationLink, dayTrigger, isFinalReminder,
+  }
+
+  const templateMap = {
+    30: generateReminder30Template,
+    60: generateReminder60Template,
+    90: generateReminder90Template,
+  }
+
+  const emailContent = templateMap[period](templateData)
+
+  try {
+   const transporter = createTransporter()
+await transporter.sendMail({
+  from:    FROM_ADDRESS,       // ← uses EMAIL_FROM, consistent with all other emails
+  to:      evaluatorEmail,
+  cc:      CC_ADDRESS,         // ← uses EMAIL_CC, now guaranteed to be same var
+  subject: emailContent.subject,
+  html:    emailContent.html,
+})
+
+    await EmailLog.create({ employeeId, evaluatorEmail, period, dayTrigger, sentAt: new Date(), status: 'sent' })
+    console.log(`[SENT] ${evaluatorEmail} | Day ${dayTrigger} | ${period}-day | ${employeeName}`)
+    return true
+  } catch (error) {
+    await EmailLog.create({
+      employeeId, evaluatorEmail, period, dayTrigger, sentAt: new Date(),
+      status: 'failed', errorMessage: error instanceof Error ? error.message : 'Unknown error',
+    })
+    console.error(`[FAIL] ${evaluatorEmail}:`, error)
+    return false
+  }
+}

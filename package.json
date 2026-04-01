@@ -1,0 +1,47 @@
+{
+  "name": "30-60-90-evaluation",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "scheduler:dev": "tsx scheduler/index.ts",
+    "scheduler:build": "tsc --project scheduler/tsconfig.json"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "date-fns": "^3.6.0",
+    "dotenv": "^17.3.1",
+    "html2pdf.js": "^0.14.0",
+    "mongoose": "^8.3.0",
+    "next": "^16.2.1",
+    "next-auth": "^4.24.11",
+    "node-cron": "^3.0.3",
+    "nodemailer": "^7.0.7",
+    "puppeteer": "^24.40.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "swr": "^2.2.5",
+    "uuid": "^9.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.0.0",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/dotenv": "^6.1.1",
+    "@types/node": "^22.0.0",
+    "@types/node-cron": "^3.0.11",
+    "@types/nodemailer": "^6.4.17",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/uuid": "^9.0.8",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "^16.2.1",
+    "tailwindcss": "^4.0.0",
+    "ts-node": "^10.9.2",
+    "tsconfig-paths": "^4.2.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.4.0"
+  }
+}
