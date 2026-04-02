@@ -14,7 +14,7 @@ async function main() {
   console.log('[Scheduler] Cron set to run daily at 08:00 AM IST')
 
   cron.schedule(
-    '0 8 * * *',
+    '* * * * *',
     async () => {
       await runEvaluationScheduler()
     },
