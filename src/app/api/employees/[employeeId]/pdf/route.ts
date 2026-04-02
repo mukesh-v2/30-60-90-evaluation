@@ -12,7 +12,7 @@ export async function GET(
     `${req.nextUrl.protocol}//${req.nextUrl.host}`
 
   // ?pdf=1 tells the page to hide sidebar, buttons, email logs
-  const pageUrl = `${baseUrl}/employees/${employeeId}?pdf=1`
+  const pageUrl = `http://localhost:${process.env.PORT ?? 4010}/employees/${employeeId}?pdf=1`
 
   // Forward session cookie so the page loads as authenticated
   const cookieHeader = req.headers.get('cookie') || ''
@@ -25,6 +25,7 @@ export async function GET(
         '--no-sandbox',
         '--disable-setuid-sandbox',
         '--disable-dev-shm-usage',
+        '--disable-web-security',  
         '--disable-gpu',
       ],
     })
