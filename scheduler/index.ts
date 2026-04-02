@@ -9,11 +9,11 @@ async function main() {
   const { runEvaluationScheduler } = await import('../src/lib/cron/scheduler')
 
   console.log('[Scheduler] Employee Evaluation Scheduler started.')
-  console.log('[Scheduler] Cron set to run at 08:00, 14:00, 20:00 IST daily')
+  console.log('[Scheduler] Cron set to run at 08:00, 11:00, 14:00, 17:00, 20:00 IST daily')
 
   // Runs at 8:00 AM, 2:00 PM, 8:00 PM IST — skips midnight–8am window
   cron.schedule(
-    '0 8,14,20 * * *',
+    '0 8,11,14,17,20 * * *',
     async () => {
       await runEvaluationScheduler()
     },
