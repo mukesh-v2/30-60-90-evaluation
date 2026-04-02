@@ -75,7 +75,7 @@ export async function POST(
     const { subject, html } = templateMap[period as 30 | 60 | 90](templateData)
 
     // Prefix subject to indicate manual send
-    const manualSubject = `[Manual Reminder] ${subject.replace(/^\[.*?\] /, '')}`
+    const manualSubject = `${subject.replace(/^\[.*?\] /, '')}`
 
     const transporter = createTransporter()
     await transporter.sendMail({
