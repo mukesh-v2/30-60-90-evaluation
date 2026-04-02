@@ -12,7 +12,7 @@ export async function runEvaluationScheduler(): Promise<void> {
 
   let emailsSent    = 0
   let emailsSkipped = 0
-  let emailsFailed  = 0   // ← new counter
+  let emailsFailed  = 0
 
   for (const employee of employees) {
     const daysSinceJoining = calculateDaysSinceJoining(employee.joiningDate)
@@ -23,14 +23,13 @@ export async function runEvaluationScheduler(): Promise<void> {
     console.log(`  → ${employee.name} | Day ${daysSinceJoining} | Period: ${period}-day`)
 
     for (const evaluator of employee.evaluators) {
-      // Skip if already submitted for this period
+      // Skip if already submitted
       const submitted = await Evaluation.findOne({
         employeeId:     employee._id,
         evaluatorEmail: evaluator.email,
         period,
         status:         'submitted',
       })
-
       if (submitted) {
         console.log(`    [SKIP] ${evaluator.email} — already submitted ${period}-day eval`)
         emailsSkipped++
@@ -44,7 +43,6 @@ export async function runEvaluationScheduler(): Promise<void> {
         period,
         status:         'approved',
       })
-
       if (approved) {
         console.log(`    [SKIP] ${evaluator.email} — already approved ${period}-day eval`)
         emailsSkipped++
@@ -58,10 +56,24 @@ export async function runEvaluationScheduler(): Promise<void> {
       }
 
       const token = tokenMap[period]
-
       if (!token) {
-        console.error(`    [ERROR] No token found for ${evaluator.email} period ${period}`)
+        console.error(`    [ERROR] No token for ${evaluator.email} period ${period}`)
         emailsFailed++
+        continue
+      }
+
+      // ✅ Check EmailLog BEFORE calling sendEvaluationMail
+      // so we can count it as skipped, not failed
+      const { default: EmailLog } = await import('@/models/EmailLog')
+      const alreadySent = await EmailLog.findOne({
+        employeeId:     employee._id.toString(),
+        evaluatorEmail: evaluator.email,
+        period,
+        dayTrigger:     daysSinceJoining,
+      })
+      if (alreadySent) {
+        console.log(`    [SKIP] Already sent to ${evaluator.email} day ${daysSinceJoining} (${period}-day)`)
+        emailsSkipped++
         continue
       }
 
@@ -82,9 +94,9 @@ export async function runEvaluationScheduler(): Promise<void> {
         })
 
         if (sent) {
-          console.log(`    [OK] Email sent to ${evaluator.email}`)
           emailsSent++
         } else {
+          // sendEvaluationMail returns false only on actual send failure now
           console.error(`    [FAIL] sendEvaluationMail returned false for ${evaluator.email}`)
           emailsFailed++
         }
