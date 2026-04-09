@@ -19,7 +19,7 @@ export default function Sidebar() {
   ]
 
   return (
-    <aside className="fixed left-0 top-0 h-full w-64 bg-white border-r border-gray-200 flex flex-col z-10">
+    <aside className="fixed left-0 top-0 h-full w-64 bg-gradient-to-br from-[#eef3fc] to-[#e8f5e6] border-r border-gray-200 flex flex-col z-10">
 
       {/* Brand Header */}
       <div className="p-5 border-b border-gray-100">

@@ -6,7 +6,7 @@ import { Providers } from './providers'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'eSTEP — Envirocare\'s Structured Tracking and Evaluation Platform',
+  title: 'eSTEP — Employee\'s Structured Tracking and Evaluation Platform',
   description: 'Envirocare Labs 30/60/90 Day Employee Performance Evaluation Platform',
 }
 

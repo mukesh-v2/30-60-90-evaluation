@@ -1,5 +1,6 @@
 interface Employee {
   name:            string
+  employeeEmail: string
   employeeCode:    string
   department:      string
   designation?:    string
@@ -44,6 +45,7 @@ export default function EmployeeStatusCard({ employee: e }: { employee: Employee
 
   const fields = [
     { label: 'Employee Code',    value: e.employeeCode },
+    { label: 'Employee Email',    value: e.employeeEmail || '—' },
     { label: 'Designation',      value: e.designation     || '—' },
     { label: 'Department',       value: e.department },
     { label: 'Section Incharge', value: e.sectionIncharge || '—' },
@@ -66,7 +68,7 @@ export default function EmployeeStatusCard({ employee: e }: { employee: Employee
 
       {/* ── Employee Info Grid ── */}
       <div>
-        <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">
+        <h3 className="text-xs font-semibold text-gray-400 tracking-wide mb-3">
           Employee Information
         </h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6">

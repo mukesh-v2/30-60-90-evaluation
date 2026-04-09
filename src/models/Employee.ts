@@ -41,13 +41,14 @@ export interface IEmployeeDoc extends Document {
   sectionIncharge: string     // ← NEW
   experience:      string     // ← NEW
   buddy:           string     // ← NEW
+  employeeEmail: string     // ← NEW
   evaluators:      IEvaluatorDoc[]
   leavesAvailed: IMonthlyEntry
   lateMarks:    IMonthlyEntry
   evalDate30:      Date
   evalDate60:      Date
   evalDate90:      Date
-  hrDecision?: 'continue_probation' | 'discontinue_services'
+  hrDecision?: 'continue_probation' | 'discontinue_services' | 'exceeds_expectations'
   hrRemarks?:  string
   exited?:   boolean
   exitDate?: Date
@@ -87,6 +88,8 @@ const EmployeeSchema = new Schema<IEmployeeDoc>(
     sectionIncharge: { type: String, trim: true, default: '' },   // ← NEW
     experience:      { type: String, trim: true, default: '' },   // ← NEW (e.g. "2 years 3 months")
     buddy:           { type: String, trim: true, default: '' },   // ← NEW
+    employeeEmail: { type: String, trim: true, lowercase: true, default: '' }, // ← ADD
+
     evaluators: {
       type: [EvaluatorSchema],
       required: true,
@@ -101,9 +104,9 @@ const EmployeeSchema = new Schema<IEmployeeDoc>(
     evalDate60:    { type: Date },
     evalDate90:    { type: Date },
     hrDecision: {
-        type: String,
-        enum: ['continue_probation', 'discontinue_services', null],
-        default: null,
+      type:    String,
+      enum:    ['continue_probation', 'discontinue_services', 'exceeds_expectations', null],
+      default: null,
     },
     hrRemarks: { type: String, default: '', trim: true },
     exited:   { type: Boolean, default: false },

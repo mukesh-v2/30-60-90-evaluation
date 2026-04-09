@@ -8,7 +8,7 @@ interface BrandLogoProps {
 const sizeMap = {
   sm: { logo: 48,  title: 'text-lg',  tagline: 'text-[10px]' },
   md: { logo: 72,  title: 'text-xl',  tagline: 'text-xs'     },
-  lg: { logo: 224,  title: 'text-2xl', tagline: 'text-sm'     },
+  lg: { logo: 275,  title: 'text-2xl', tagline: 'text-sm'     },
 }
 
 export default function BrandLogo({ showTagline = true, size = 'md' }: BrandLogoProps) {

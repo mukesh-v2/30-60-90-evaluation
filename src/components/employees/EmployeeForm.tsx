@@ -34,6 +34,7 @@ export default function EmployeeForm() {
   const [form, setForm] = useState({
   employeeCode:    '',
   name:            '',
+  employeeEmail: '',
   designation:     '',
   department:      '',
   sectionIncharge: '',
@@ -209,6 +210,18 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
     </div>
 
     <div>
+  <label className="form-label">Employee Email *</label>
+  <input
+    type="email"
+    className="form-input"
+    value={form.employeeEmail}
+    onChange={e => update('employeeEmail', e.target.value.toLowerCase())}
+    placeholder="employee@envirocarelabs.com"
+    required
+  />
+</div>
+
+    <div>
       <label className="form-label">Designation *</label>
       <input className="form-input" value={form.designation}
         onChange={e => update('designation', e.target.value)}
@@ -280,7 +293,7 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
           {evalPeriods.map(({ label, color, value, set }) => (
             <div key={label}
               className={`rounded-xl border-2 p-4 transition ${value ? colorMap[color] : 'border-gray-200 bg-gray-50'}`}>
-              <p className={`text-xs font-semibold uppercase tracking-wide mb-2 ${value ? '' : 'text-gray-400'}`}>
+                <p className={`text-xs font-semibold camelcase tracking-wide mb-2 ${value ? '' : 'text-gray-400'}`}>
                 {label}
               </p>
 
@@ -442,7 +455,7 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
         {/* ── Approvers for this evaluator ── */}
         <div className="mt-3 pt-3 border-t border-gray-100">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+            <span className="text-xs font-semibold text-gray-500 camelcase tracking-wide">
               Approvers
             </span>
             <button

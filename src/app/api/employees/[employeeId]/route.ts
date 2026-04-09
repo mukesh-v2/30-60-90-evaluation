@@ -6,7 +6,9 @@ import Employee from '@/models/Employee'
 import Evaluation from '@/models/Evaluation'
 import EmailLog from '@/models/EmailLog'
 import { randomBytes } from 'crypto'
+import { sendHRDecisionEmail } from '@/lib/email/sendHRDecisionEmail'
 
+type Decision = 'continue_probation' | 'discontinue_services' | 'exceeds_expectations'
 
 export async function GET(
   _: NextRequest,
@@ -83,13 +85,15 @@ export async function PATCH(
 }
 
   const allowed = [
-  'name', 'employeeCode', 'department', 'joiningDate',
+  'name',  'employeeEmail','employeeCode', 'department', 'joiningDate',
   'trainerName', 'leavesAvailed', 'lateMarks',
   'evalDate30', 'evalDate60', 'evalDate90', 'evaluators',
   'designation', 'sectionIncharge', 'experience', 'buddy',
   'hrDecision', 'hrRemarks',
   'exited', 'exitDate',
 ]
+
+const sendDecisionEmail = body.sendDecisionEmail === true
 
   const normalizeMonthly = (val: any) => {
     if (!val || typeof val !== 'object') {
@@ -121,6 +125,52 @@ export async function PATCH(
   try {
     const employee = await Employee.findByIdAndUpdate(employeeId, updates, { new: true })
     if (!employee) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+      if (sendDecisionEmail && updates.hrDecision && employee.employeeEmail) {
+        // Fetch all submitted/approved evaluations for this employee
+        const evals = await Evaluation.find({
+          employeeId: employee._id,
+          status: { $in: ['submitted', 'approved'] },
+        }).lean()
+      
+        // Build evaluator name map
+        const nameMap: Record<string, string> = {}
+        employee.evaluators.forEach((ev: any) => {
+          nameMap[ev.email.toLowerCase()] = ev.name
+        })
+      
+        const evaluationSummaries = evals.map((ev: any) => {
+          // Find the matching evaluator entry on the employee document
+          const evaluatorEntry = employee.evaluators.find(
+            (e: any) => e.email.toLowerCase() === ev.evaluatorEmail?.toLowerCase()
+          )
+        
+          // Pick first approver's name (evaluators can have multiple approvers)
+          const approverName = evaluatorEntry?.approvers?.[0]?.name ?? undefined
+        
+          return {
+            period:                       ev.period as 30 | 60 | 90,
+            evaluatorName:                nameMap[ev.evaluatorEmail?.toLowerCase()] ?? ev.evaluatorEmail,
+            approverName,                                         // ← NEW: approver name shown in email
+            scores:                       ev.scores ?? [],
+            approverComments:             ev.approverComments ?? '',
+            employeeFeedback:             ev.employeeFeedback ?? '',             // ← NEW
+            employeeFeedbackSubmittedAt:  ev.employeeFeedbackSubmittedAt        // ← NEW
+                                            ? String(ev.employeeFeedbackSubmittedAt)
+                                            : undefined,
+          }
+        })
+      
+        sendHRDecisionEmail({
+          employeeName:  employee.name,
+          employeeEmail: employee.employeeEmail,
+          employeeCode:  employee.employeeCode,
+          department:    employee.department,
+          designation:   employee.designation ?? '',
+          hrDecision:    updates.hrDecision as Decision,
+          hrRemarks:     employee.hrRemarks,
+          evaluations:   evaluationSummaries,   // ← pass all periods
+        }).catch(err => console.error('[HR Decision Email] Failed:', err))
+      }
     return NextResponse.json({ employee })
   } catch (error: any) {
     if (error.code === 11000) {

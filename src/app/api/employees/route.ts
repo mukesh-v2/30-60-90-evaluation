@@ -6,6 +6,7 @@ import Employee from '@/models/Employee'
 import Evaluation from '@/models/Evaluation'
 import { generateEvaluatorTokens, generateApproverToken } from '@/lib/utils/tokenUtils'
 import { addDays } from 'date-fns'
+import { sendWelcomeEmail } from '@/lib/email/sendWelcomeEmail'
 
 export async function GET() {
   const session = await getServerSession(authOptions)
@@ -23,12 +24,11 @@ export async function POST(req: NextRequest) {
   try {
     await connectToDatabase()
     const body = await req.json()
-   const {
-      employeeCode, name, department, joiningDate,
-      trainerName, evaluators,     // ← approvers added
-      designation, sectionIncharge, experience, buddy,
+    const {
+      employeeCode, name, employeeEmail, department, joiningDate,  // ← add employeeEmail
+      trainerName, evaluators, designation, sectionIncharge, experience, buddy,
       evalDate30, evalDate60, evalDate90,
-      leavesAvailed, lateMarks,
+      leavesAvailed, lateMarks, 
     } = body
 
 
@@ -48,9 +48,16 @@ const defaultMonthly = { month1: 0, month2: 0, month3: 0, total: 0, remark: '' }
     })),
 }))
 
+const evaluatorName = evaluatorsWithTokens.length > 0
+  ? evaluatorsWithTokens.map(ev => ev.name).join(', ')  // e.g. "Alice, Bob"
+  : 'Your Evaluator'
+
+const approverName = sectionIncharge?.trim() || 'Your Section Incharge'
+
 
     const employee = await Employee.create({
-  employeeCode, name, department,
+  employeeCode, name,   employeeEmail,   
+  department,
   joiningDate: new Date(joiningDate),
   trainerName, designation, sectionIncharge, experience, buddy,
   evaluators: evaluatorsWithTokens,
@@ -76,6 +83,18 @@ const defaultMonthly = { month1: 0, month2: 0, month3: 0, total: 0, remark: '' }
       }
     }
     await Evaluation.insertMany(evalDocs)
+    if (employeeEmail) {
+      sendWelcomeEmail({
+        employeeName: name,
+        employeeEmail,
+        employeeCode,
+        department,
+        designation: designation ?? '',
+        joiningDate,
+        evaluatorName,
+        approverName,
+      }).catch(err => console.error('[Welcome Email] Failed to send:', err))
+    }
 
     return NextResponse.json({ employee }, { status: 201 })
   } catch (error: any) {

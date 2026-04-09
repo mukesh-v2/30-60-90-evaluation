@@ -385,9 +385,7 @@ export default function ManualReminderPanel({
                     {/* Approvers Section */}
                     {evaluator.approvers?.length > 0 && (
                       <div className="border-t border-gray-100 pt-2.5 mt-1 space-y-2">
-                        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">
-                          Approvers
-                        </p>
+                    
 
                         {evaluator.approvers.map((ap, apIdx) => {
                           const apKey             = `approver-${evaluator.email}-${period}-${ap.email}`
@@ -396,20 +394,7 @@ export default function ManualReminderPanel({
 
                           return (
                             <div key={apIdx} className="space-y-1">
-                              <div className="flex items-center gap-1.5">
-                                <div className="w-5 h-5 rounded-full bg-orange-100 flex items-center justify-center text-xs font-bold text-orange-600 shrink-0">
-                                  {ap.name.charAt(0).toUpperCase()}
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-xs font-medium text-gray-700 truncate">{ap.name}</p>
-                                  <p className="text-xs text-gray-400 truncate">{ap.email}</p>
-                                </div>
-                                {isApproved && (
-                                  <span className="inline-flex items-center gap-0.5 text-xs bg-orange-50 border border-orange-200 text-orange-600 px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
-                                    <IconCheck className="w-3 h-3" /> Approved
-                                  </span>
-                                )}
-                              </div>
+                        
 
                               {!readOnly && (
                                 <button
@@ -457,24 +442,6 @@ export default function ManualReminderPanel({
                           )
                         })}
 
-                        {isApproved && evaluation?.approvedAt && (
-                          <div className="text-xs text-gray-400 space-y-0.5 pt-1 border-t border-gray-100">
-                            <p>
-                              {new Date(evaluation.approvedAt).toLocaleDateString('en-IN', {
-                                day: '2-digit', month: 'short', year: 'numeric',
-                              })}
-                              {evaluation.submittedAt && (() => {
-                                const days = getDaysBetween(evaluation.submittedAt!, evaluation.approvedAt!)
-                                return days === 0 ? ' · same day' : ` · ${days}d after submission`
-                              })()}
-                            </p>
-                            {evaluation?.approverComments && (
-                              <p className="italic border-l-2 border-orange-200 pl-2 text-gray-500 leading-relaxed">
-                                &ldquo;{evaluation.approverComments}&rdquo;
-                              </p>
-                            )}
-                          </div>
-                        )}
                       </div>
                     )}
                   </div>

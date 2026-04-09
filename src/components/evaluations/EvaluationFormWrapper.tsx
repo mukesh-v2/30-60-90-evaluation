@@ -219,12 +219,12 @@ export default function EvaluationFormWrapper({ token }: { token: string }) {
     <form onSubmit={handleSubmit} className="space-y-6">
 
       {/* ── Brand Header ── */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 px-6 py-5 flex items-center gap-4">
+      <div className="bg-gradient-to-br from-[#eef3fc] to-[#e8f5e6] rounded-2xl shadow-sm border border-gray-100 px-6 py-5 flex items-center gap-4">
         <Image
           src="/envirocare-logo.png"
           alt="Envirocare Labs"
-          width={150}
-          height={150}
+          width={175}
+          height={175}
           className="rounded-full object-contain"
           priority
         />

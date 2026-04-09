@@ -22,6 +22,8 @@ interface Evaluation {
   decision?:         'continue_probation' | 'discontinue_services'
   approvedAt?:       string   // ← for future use
   approverComments?: string   // ← for future use
+  employeeFeedback?:            string          // ← NEW
+  employeeFeedbackSubmittedAt?: string 
 }
 
 const RATING_30_60: Record<string, { label: string; color: string; bg: string }> = {
@@ -316,7 +318,28 @@ export default function EvaluationSummary({
                             )}
                           </div>
                         </div>
+                        {/* ── Employee Feedback ── */}
+{ev.employeeFeedback && (
+  <div className="border-t border-gray-100 px-5 py-4 bg-blue-50/40">
+    <div className="flex items-start gap-2">
+      <div className="flex-1">
+        <p className="text-xs font-semibold text-blue-700 mb-1">
+          Employee Feedback
+          {ev.employeeFeedbackSubmittedAt && (
+            <span className="ml-2 font-normal text-gray-400">
+              · {formatDate(ev.employeeFeedbackSubmittedAt)}
+            </span>
+          )}
+        </p>
+        <p className="text-sm text-gray-700 leading-relaxed">
+          {ev.employeeFeedback}
+        </p>
+      </div>
+    </div>
+  </div>
+)}
                       </div>
+                      
                     )}
 
                   </div>

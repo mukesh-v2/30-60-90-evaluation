@@ -75,6 +75,7 @@ export default function EditEmployeeForm({ employee }: { employee: any }) {
   // Core fields
   const [form, setForm] = useState({
   name:            employee.name            ?? '',
+  employeeEmail: employee.employeeEmail ?? '',
   employeeCode:    employee.employeeCode    ?? '',
   designation:     employee.designation     ?? '',   // ← NEW
   department:      employee.department      ?? '',
@@ -168,6 +169,7 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
   name:            form.name,
+  employeeEmail:   form.employeeEmail,
   employeeCode:    form.employeeCode,
   designation:     form.designation,
   department:      form.department,
@@ -244,7 +246,17 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
         onChange={e => update('name', e.target.value)}
         placeholder="John Doe" required />
     </div>
-
+    <div>
+  <label className="form-label">Employee Email *</label>
+  <input
+    type="email"
+    className="form-input"
+    value={form.employeeEmail}
+    onChange={e => update('employeeEmail', e.target.value.toLowerCase())}
+    placeholder="employee@envirocarelabs.com"
+    required
+  />
+</div>
     <div>
       <label className="form-label">Designation *</label>
       <input className="form-input" value={form.designation}
@@ -313,7 +325,7 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
           {evalPeriods.map(({ label, color, value, set }) => (
             <div key={label}
               className={`rounded-xl border-2 p-4 transition ${value ? colorMap[color] : 'border-gray-200 bg-gray-50'}`}>
-              <p className="text-xs font-semibold uppercase tracking-wide mb-2">{label}</p>
+              <p className="text-xs font-semibold camelcase tracking-wide mb-2">{label}</p>
               <p className="text-base font-bold mb-3">{value ? toDisplayDate(value) : '—'}</p>
               <div>
                 <label className="text-xs opacity-70 mb-1 block">Edit Date</label>
@@ -431,7 +443,7 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
           {/* ── Approvers for this evaluator ── NEW BLOCK ── */}
       <div className="mt-3 pt-3 border-t border-gray-100">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <span className="text-xs font-semibold text-gray-500 camelcase tracking-wide">
             Approvers
           </span>
           <button

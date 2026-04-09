@@ -22,6 +22,9 @@ export interface IEvaluationDoc extends Document {
   approverComments?: string
   submittedAt?:   Date
   approvedAt?:       Date
+  employeeFeedbackToken?:       string
+  employeeFeedback?:            string
+  employeeFeedbackSubmittedAt?: Date
   createdAt:      Date
   updatedAt:      Date
 }
@@ -29,7 +32,7 @@ export interface IEvaluationDoc extends Document {
 const ParameterScoreSchema = new Schema<IParameterScore>({
   parameter: { type: String, required: true },
   rating:    { type: String, required: true },
-  remark:    { type: String, default: '' },
+  remark:    { type: String, default: '', required: true },
 }, { _id: false })
 
 const EvaluationSchema = new Schema<IEvaluationDoc>(
@@ -43,8 +46,11 @@ const EvaluationSchema = new Schema<IEvaluationDoc>(
     status:          { type: String, enum: ['pending', 'submitted', 'approved'], default: 'pending' },
     submittedAt:    { type: Date },
     approverEmail:    { type: String, lowercase: true, trim: true },
-    approverComments: { type: String, default: '' },
+    approverComments: { type: String, default: ''},
     approvedAt:       { type: Date },
+    employeeFeedbackToken:       { type: String },
+    employeeFeedback:            { type: String },
+    employeeFeedbackSubmittedAt: { type: Date },
   },
   { timestamps: true }
 )
