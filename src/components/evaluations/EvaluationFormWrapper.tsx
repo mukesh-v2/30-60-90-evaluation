@@ -128,6 +128,9 @@ export default function EvaluationFormWrapper({ token }: { token: string }) {
 
     const missing = params.filter(p => !scores[p]?.rating)
     if (missing.length > 0) { setError('Please rate all parameters before submitting.'); return }
+    
+    const missingRemarks = params.filter(p => !scores[p]?.remark?.trim())
+    if (missingRemarks.length > 0) { setError('Please add remarks for all parameters before submitting.'); return }
 
     setSubmitting(true); setError('')
 
@@ -307,14 +310,14 @@ export default function EvaluationFormWrapper({ token }: { token: string }) {
                         )
                       })}
                       <td className="px-4 py-4">
-                        <input
-                          type="text"
-                          placeholder="Add remark..."
-                          value={scores[param]?.remark ?? ''}
-                          onChange={e => setRemark(param, e.target.value)}
-                          className="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2"
-                          style={{ '--tw-ring-color': '#2b57a5' } as React.CSSProperties}
-                        />
+                        <textarea
+  placeholder="Add remark... (required)"
+  value={scores[param]?.remark ?? ''}
+  onChange={e => setRemark(param, e.target.value)}
+  rows={2}
+  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 resize-none"
+  style={{ '--tw-ring-color': '#2b57a5', minWidth: '180px' } as React.CSSProperties}
+/>
                       </td>
                     </tr>
                   ))}
@@ -385,13 +388,14 @@ export default function EvaluationFormWrapper({ token }: { token: string }) {
                       </div>
                     </td>
                     <td className="px-4 py-4">
-                      <input
-                        type="text"
-                        placeholder="Add remark..."
-                        value={scores[row.parameter]?.remark ?? ''}
-                        onChange={e => setRemark(row.parameter, e.target.value)}
-                        className="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-green-500"
-                      />
+                      <textarea
+  placeholder="Add remark... (required)"
+  value={scores[row.parameter]?.remark ?? ''}
+  onChange={e => setRemark(row.parameter, e.target.value)}
+  rows={2}
+  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-green-500 resize-none"
+  style={{ minWidth: '180px' }}
+/>
                     </td>
                   </tr>
                 ))}

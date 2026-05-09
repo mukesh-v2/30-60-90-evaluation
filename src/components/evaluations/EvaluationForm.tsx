@@ -25,9 +25,13 @@ export default function EvaluationForm({ token, evaluation, employee }: Props) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (evaluation.period === 90 && recommend === null) {
-      setError('Please select a confirmation recommendation.')
-      return
-    }
+  setError('Please select a confirmation recommendation.')
+  return
+}
+if (!remarks.trim()) {
+  setError('General Remarks is required.')
+  return
+}
     setLoading(true)
     setError('')
 
@@ -166,7 +170,7 @@ export default function EvaluationForm({ token, evaluation, employee }: Props) {
             onChange={e => setAreas(e.target.value)} placeholder="Describe areas that need improvement..." />
         </div>
         <div>
-          <label className="form-label">General Remarks</label>
+          <label className="form-label">General Remarks <span className="text-red-500">*</span></label>
           <textarea rows={3} className="form-input resize-none" value={remarks}
             onChange={e => setRemarks(e.target.value)} placeholder="Any other remarks..." />
         </div>
