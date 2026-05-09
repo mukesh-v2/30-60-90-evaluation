@@ -10,13 +10,14 @@ export default function Sidebar() {
   const isSuperAdmin = (session?.user as any)?.role === 'superadmin'
 
   const navItems = [
-    { href: '/dashboard', label: 'Dashboard' },
-    { href: '/employees', label: 'Employees' },
-    ...(isSuperAdmin
-      ? [{ href: '/users', label: 'User Management' }]
-      : []
-    ),
-  ]
+  { href: '/dashboard', label: 'Dashboard' },
+  { href: '/employees', label: 'Employees' },
+  { href: '/mis', label: 'MIS Report' },
+  ...(isSuperAdmin
+    ? [{ href: '/users', label: 'User Management' }]
+    : []
+  ),
+]
 
   return (
     <aside className="fixed left-0 top-0 h-full w-64 bg-gradient-to-br from-[#eef3fc] to-[#e8f5e6] border-r border-gray-200 flex flex-col z-10">

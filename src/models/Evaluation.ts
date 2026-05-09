@@ -6,8 +6,16 @@ export type Decision90  = 'continue_probation' | 'discontinue_services'
 
 export interface IParameterScore {
   parameter: string
-  rating:    string   // Rating30_60 | Rating90
+  rating:    string
   remark:    string
+}
+
+// NEW — one entry per approver who has approved
+export interface IApprovalEntry {
+  approverName:     string
+  approverEmail:    string
+  approverComments: string
+  approvedAt:       Date
 }
 
 export interface IEvaluationDoc extends Document {
@@ -16,12 +24,15 @@ export interface IEvaluationDoc extends Document {
   period:         30 | 60 | 90
   reviewDate:     Date
   scores:         IParameterScore[]
-  decision?:      Decision90           // 90-day only
+  decision?:      Decision90
   status:            'pending' | 'submitted' | 'approved'
+  // Legacy flat fields — kept for backward compat, do NOT remove
   approverEmail?:    string
   approverComments?: string
-  submittedAt?:   Date
   approvedAt?:       Date
+  // NEW — array of approvals
+  approvals:         IApprovalEntry[]
+  submittedAt?:   Date
   employeeFeedbackToken?:       string
   employeeFeedback?:            string
   employeeFeedbackSubmittedAt?: Date
@@ -35,6 +46,14 @@ const ParameterScoreSchema = new Schema<IParameterScore>({
   remark:    { type: String, default: '', required: true },
 }, { _id: false })
 
+// NEW sub-schema
+const ApprovalEntrySchema = new Schema<IApprovalEntry>({
+  approverName:     { type: String, default: '' },
+  approverEmail:    { type: String, required: true, lowercase: true, trim: true },
+  approverComments: { type: String, default: '' },
+  approvedAt:       { type: Date,   required: true },
+}, { _id: false })
+
 const EvaluationSchema = new Schema<IEvaluationDoc>(
   {
     employeeId:     { type: Schema.Types.ObjectId, ref: 'Employee', required: true },
@@ -43,11 +62,14 @@ const EvaluationSchema = new Schema<IEvaluationDoc>(
     reviewDate:     { type: Date },
     scores:         { type: [ParameterScoreSchema], default: [] },
     decision:       { type: String, enum: ['continue_probation', 'discontinue_services', null] },
-    status:          { type: String, enum: ['pending', 'submitted', 'approved'], default: 'pending' },
+    status:         { type: String, enum: ['pending', 'submitted', 'approved'], default: 'pending' },
     submittedAt:    { type: Date },
+    // Legacy flat fields — preserved for existing data, not written to going forward
     approverEmail:    { type: String, lowercase: true, trim: true },
-    approverComments: { type: String, default: ''},
+    approverComments: { type: String, default: '' },
     approvedAt:       { type: Date },
+    // NEW
+    approvals:        { type: [ApprovalEntrySchema], default: [] },
     employeeFeedbackToken:       { type: String },
     employeeFeedback:            { type: String },
     employeeFeedbackSubmittedAt: { type: Date },

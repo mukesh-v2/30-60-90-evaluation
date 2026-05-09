@@ -37,8 +37,12 @@ export default async function ApproverPage({
   const evals = JSON.parse(JSON.stringify(evaluations))
 
   const allApproved = evals.length > 0 && evals.every(
-    (e: any) => e.status === 'approved' && e.approverEmail === approver?.email
-  )
+  (e: any) =>
+    e.status === 'approved' && (
+      e.approvals?.some((a: any) => a.approverEmail === approver?.email) ||
+      e.approverEmail === approver?.email // legacy fallback
+    )
+)
 
   // ── Already approved state ───────────────────────────────────
   if (allApproved) {

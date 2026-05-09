@@ -16,7 +16,7 @@ export async function GET(
   await connectToDatabase()
 
   const employee = await Employee.findOne({
-    'evaluators.approvers.approverToken': token
+    'evaluators.approvers.approverToken': token,
   }).lean()
   if (!employee) return NextResponse.json({ error: 'Invalid token' }, { status: 404 })
 
@@ -30,35 +30,26 @@ export async function POST(
   const { token } = await params
   await connectToDatabase()
 
-  // Validate token belongs to an approver
   const employee = await Employee.findOne({
-  'evaluators.approvers.approverToken': token   // ← updated path
-})
-if (!employee) return NextResponse.json({ error: 'Invalid token' }, { status: 404 })
+    'evaluators.approvers.approverToken': token,
+  })
+  if (!employee) return NextResponse.json({ error: 'Invalid token' }, { status: 404 })
 
-    let approver: any = null
-    let evaluator: any = null
- for (const ev of employee.evaluators) {
+  let approver: any = null
+  let evaluator: any = null
+  for (const ev of employee.evaluators) {
     const found = ev.approvers?.find((a: any) => a.approverToken === token)
-    if (found) {
-      approver  = found
-      evaluator = ev    // ← was never set before
-      break
-    }
+    if (found) { approver = found; evaluator = ev; break }
   }
-
   if (!approver || !evaluator) return NextResponse.json({ error: 'Invalid token' }, { status: 404 })
 
-  const { approverEmail, approverComments, evaluationIds: requestedEvaluationIds } = await req.json()
+  const { approverComments } = await req.json()
 
   if (!approverComments?.trim()) {
     return NextResponse.json({ error: 'Comments are required' }, { status: 400 })
   }
 
-  if (!requestedEvaluationIds?.length) {
-    return NextResponse.json({ error: 'No evaluations to approve' }, { status: 400 })
-  }
-
+  // Find submitted evaluations for this evaluator
   const evaluationsToApprove = await Evaluation.find({
     employeeId:     employee._id,
     evaluatorEmail: evaluator.email,
@@ -66,60 +57,73 @@ if (!employee) return NextResponse.json({ error: 'Invalid token' }, { status: 40
   })
 
   if (evaluationsToApprove.length === 0) {
-    return NextResponse.json({ error: 'No submitted evaluations found for this evaluator' }, { status: 400 })
+    return NextResponse.json({ error: 'No submitted evaluations found, or already approved.' }, { status: 400 })
   }
 
-  const evaluationIds = evaluationsToApprove.map(e => e._id)
-  // Update all specified evaluations to approved
-  await Evaluation.updateMany(
-    {
-      _id:        { $in: evaluationIds },
-      employeeId: employee._id,
-      status:     'submitted',
-    },
-    {
-      $set: {
-        status:           'approved',
-        approverEmail:    approver?.email ?? approverEmail,
-        approverComments: approverComments.trim(),
-        approvedAt:       new Date(),
+  const now = new Date()
+
+  for (const ev of evaluationsToApprove) {
+    // Guard: skip if this approver already approved this evaluation
+    const alreadyApproved =
+      ev.approvals?.some((a: any) => a.approverEmail === approver.email) ||
+      ev.approverEmail === approver.email // legacy flat field check
+
+    if (alreadyApproved) continue
+
+    // Push into approvals array
+    await Evaluation.findByIdAndUpdate(ev._id, {
+      $push: {
+        approvals: {
+          approverName:     approver.name,
+          approverEmail:    approver.email,
+          approverComments: approverComments.trim(),
+          approvedAt:       now,
+        },
       },
-    }
-  )
+      // Set status to approved (first approver wins — subsequent approvers add to array but status stays approved)
+      $set: {
+        status:    'approved',
+        approvedAt: now, // also set legacy field for backward compat
+        approverEmail:    approver.email,
+        approverComments: approverComments.trim(),
+      },
+    })
+  }
+
+  // Re-fetch to get updated docs for email sending
+  const approvedEvals = await Evaluation.find({
+    employeeId:     employee._id,
+    evaluatorEmail: evaluator.email,
+    status:         'approved',
+  })
 
   await Promise.allSettled(
-    evaluationsToApprove.map(ev =>
+    approvedEvals.map(ev =>
       sendApproverConfirmation({
         to:            approver.email,
         approverName:  approver.name,
         employeeName:  employee.name,
         employeeCode:  employee.employeeCode,
         evaluatorName: evaluator.name ?? evaluator.email,
-        period:        ev.period,           // ← was undefined before
+        period:        ev.period,
         comments:      approverComments.trim(),
-        approvedAt:    new Date(),
+        approvedAt:    now,
       }).catch(err => console.error(`[Approver Confirmation] period=${ev.period} failed:`, err))
     )
   )
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? 'http://localhost:3000'
 
+  // Send employee feedback email (only once per period, unchanged logic)
   for (const ev of evaluationsToApprove) {
-    // Check if a feedback email was already sent for this employee+period
     const alreadyHasToken = await Evaluation.findOne({
-      employeeId:          employee._id,
-      period:              ev.period,
+      employeeId:           employee._id,
+      period:               ev.period,
       employeeFeedbackToken: { $exists: true, $ne: null },
     })
     if (alreadyHasToken) continue
-
-    // Only send if employee has an email
     if (!employee.employeeEmail) continue
 
     const feedbackToken = randomBytes(32).toString('hex')
-
-    await Evaluation.findByIdAndUpdate(ev._id, {
-      employeeFeedbackToken: feedbackToken,
-    })
+    await Evaluation.findByIdAndUpdate(ev._id, { employeeFeedbackToken: feedbackToken })
 
     sendEmployeeFeedbackEmail({
       employeeName:     employee.name,
