@@ -18,6 +18,12 @@ interface Evaluation {
   submittedAt?:     string
   approverComments?: string
   approvedAt?:      string
+  approvals?: {                // ← ADD
+    approverName:     string
+    approverEmail:    string
+    approverComments: string
+    approvedAt:       string
+  }[]
 }
 
 interface Props {
@@ -267,57 +273,96 @@ export default function ManualReminderPanel({
                             </div>
                           )}
 
-                          {isApproved ? (
-                            <div className="mt-1.5 space-y-1.5 border-t border-orange-100 pt-1.5">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="inline-flex items-center gap-1 bg-orange-50 text-orange-600 border border-orange-200 px-1.5 py-0.5 rounded-full font-medium text-xs whitespace-nowrap">
-                                  <IconCheck className="w-3 h-3" /> Approved
-                                </span>
-                                {evaluation?.approvedAt && (
-                                  <span className="text-gray-400 text-xs">
-                                    {new Date(evaluation.approvedAt).toLocaleDateString('en-IN', {
-                                      day: '2-digit', month: 'short', year: 'numeric',
-                                    })}
-                                  </span>
-                                )}
-                              </div>
+                          {/* Always show approvers list after submission */}
+{evaluator.approvers?.length > 0 && (
+  <div className="mt-1.5 space-y-1 border-t border-gray-100 pt-1.5">
+    {(() => {
+      // Sort by order field if present, else by index
+      const sorted = [...evaluator.approvers]
+        .map((ap, i) => ({ ...ap, order: (ap as any).order ?? i + 1 }))
+        .sort((a, b) => a.order - b.order)
 
-                              {evaluation?.approvedAt && evaluation?.submittedAt && (() => {
-                                const days = getDaysBetween(evaluation.submittedAt!, evaluation.approvedAt!)
-                                return (
-                                  <p className="text-xs text-gray-400">
-                                    {days === 0 ? 'Approved same day' : `Approved ${days}d after submission`}
-                                  </p>
-                                )
-                              })()}
+      return sorted.map((ap, i) => {
+        const hasApproved = evaluation?.approvals?.some(
+          a => a.approverEmail === ap.email
+        )
+        const approvalEntry = evaluation?.approvals?.find(
+          a => a.approverEmail === ap.email
+        )
+        // Sequential: prior approvers approved but this one hasn't
+        const priorsDone = sorted
+          .filter(x => x.order < ap.order)
+          .every(x => evaluation?.approvals?.some(a => a.approverEmail === x.email))
+        const isNext = !hasApproved && priorsDone && isSubmitted && !isApproved
 
-                              {evaluator.approvers?.length > 0 && (
-                                <div className="space-y-1 mt-1">
-                                  {evaluator.approvers.map((ap, i) => (
-                                    <div key={i} className="flex items-center gap-1.5">
-                                      <div className="w-4 h-4 rounded-full bg-orange-200 flex items-center justify-center text-xs font-bold text-orange-700 shrink-0">
-                                        {ap.name.charAt(0).toUpperCase()}
-                                      </div>
-                                      <div className="min-w-0">
-                                        <p className="text-xs font-medium text-gray-700 truncate">{ap.name}</p>
-                                        <p className="text-xs text-gray-400 truncate">{ap.email}</p>
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-                              )}
+        return (
+          <div key={i} className="flex items-start gap-1.5">
+            <div className={`w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${
+              hasApproved ? 'bg-green-200 text-green-700' :
+              isNext      ? 'bg-orange-200 text-orange-700' :
+                            'bg-gray-200 text-gray-500'
+            }`}>
+              {ap.name.charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1 flex-wrap">
+                <p className="text-xs font-medium text-gray-700 truncate">{ap.name}</p>
+                {hasApproved ? (
+                  <span className="text-xs bg-green-100 text-green-700 px-1 py-0 rounded-full font-medium whitespace-nowrap">
+                    ✓ Approved
+                  </span>
+                ) : isNext ? (
+                  <span className="text-xs bg-orange-100 text-orange-600 px-1 py-0 rounded-full font-medium whitespace-nowrap">
+                    ⏳ Pending
+                  </span>
+                ) : (
+                  <span className="text-xs bg-gray-100 text-gray-400 px-1 py-0 rounded-full font-medium whitespace-nowrap">
+                    Waiting
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-gray-400 truncate">{ap.email}</p>
+              {hasApproved && approvalEntry?.approverComments && (
+                <p className="text-xs text-gray-500 italic border-l-2 border-green-200 pl-1.5 mt-0.5 leading-relaxed">
+                  &ldquo;{approvalEntry.approverComments}&rdquo;
+                </p>
+              )}
+            </div>
+          </div>
+        )
+      })
+    })()}
+  </div>
+)}
 
-                              {evaluation?.approverComments && (
-                                <p className="text-xs text-gray-500 italic border-l-2 border-orange-200 pl-2 leading-relaxed">
-                                  &ldquo;{evaluation.approverComments}&rdquo;
-                                </p>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 bg-yellow-50 text-yellow-600 border border-yellow-200 px-1.5 py-0.5 rounded-full font-medium text-xs whitespace-nowrap mt-0.5">
-                              <IconClock className="w-3 h-3" /> Awaiting Approval
-                            </span>
-                          )}
+{/* Overall approval status chip */}
+{!isApproved && isSubmitted && (
+  <span className="inline-flex items-center gap-1 bg-yellow-50 text-yellow-600 border border-yellow-200 px-1.5 py-0.5 rounded-full font-medium text-xs whitespace-nowrap mt-0.5">
+    <IconClock className="w-3 h-3" /> Awaiting Approval
+  </span>
+)}
+
+{/* Approved metadata (date + days since submission) */}
+{isApproved && evaluation?.approvedAt && (
+  <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+    <span className="inline-flex items-center gap-1 bg-orange-50 text-orange-600 border border-orange-200 px-1.5 py-0.5 rounded-full font-medium text-xs whitespace-nowrap">
+      <IconCheck className="w-3 h-3" /> Approved
+    </span>
+    <span className="text-gray-400 text-xs">
+      {new Date(evaluation.approvedAt).toLocaleDateString('en-IN', {
+        day: '2-digit', month: 'short', year: 'numeric',
+      })}
+    </span>
+  </div>
+)}
+{isApproved && evaluation?.approvedAt && evaluation?.submittedAt && (() => {
+  const days = getDaysBetween(evaluation.submittedAt!, evaluation.approvedAt!)
+  return (
+    <p className="text-xs text-gray-400">
+      {days === 0 ? 'Approved same day' : `Approved ${days}d after submission`}
+    </p>
+  )
+})()}
                         </div>
                       ) : isOverdue ? (
                         <div className="space-y-0.5">
@@ -394,35 +439,6 @@ export default function ManualReminderPanel({
 
                           return (
                             <div key={apIdx} className="space-y-1">
-                        
-
-                              {!readOnly && (
-                                <button
-                                  onClick={() => handleSendApproverReminder(evaluator, period, ap)}
-                                  disabled={!isSubmitted || isApproverSending || isApproved}
-                                  title={
-                                    !isSubmitted ? 'Waiting for evaluator to submit first'
-                                    : isApproved  ? 'Already approved'
-                                    : 'Send reminder to approver'
-                                  }
-                                  className="w-full py-1.5 rounded-lg text-xs font-semibold transition border flex items-center justify-center gap-1.5 disabled:cursor-not-allowed"
-                                  style={
-                                    !isSubmitted || isApproved
-                                      ? { borderColor: '#e5e7eb', backgroundColor: '#f9fafb', color: '#9ca3af' }
-                                      : isApproverSending
-                                      ? { borderColor: '#e5e7eb', backgroundColor: '#f3f4f6', color: '#9ca3af' }
-                                      : { borderColor: '#fed7aa', backgroundColor: '#fff7ed', color: '#c2410c' }
-                                  }
-                                >
-                                  {isApproverSending ? (
-                                    <><IconSpinner className="w-3 h-3" /> Sending...</>
-                                  ) : isApproved ? (
-                                    <><IconCheck className="w-3 h-3" /> Approved</>
-                                  ) : (
-                                    <><IconMail className="w-3 h-3" /> Send Approver Reminder</>
-                                  )}
-                                </button>
-                              )}
 
                               {/* Approver feedback */}
                               {apFb && (

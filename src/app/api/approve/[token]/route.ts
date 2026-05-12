@@ -44,14 +44,11 @@ export async function POST(
   if (!approver || !evaluator) return NextResponse.json({ error: 'Invalid token' }, { status: 404 })
 
   const { approverComments } = await req.json()
-
   if (!approverComments?.trim()) {
     return NextResponse.json({ error: 'Comments are required' }, { status: 400 })
   }
 
-  // ── Fetch submitted OR already-approved evals for this evaluator ──────────
-  // We include 'approved' so that a second approver can still add their entry
-  // even after the first approver already flipped the status.
+  // Fetch submitted OR already-partially-approved evals for this evaluator
   const evaluationsToProcess = await Evaluation.find({
     employeeId:     employee._id,
     evaluatorEmail: evaluator.email,
@@ -62,23 +59,41 @@ export async function POST(
     return NextResponse.json({ error: 'No evaluations found for this evaluator.' }, { status: 400 })
   }
 
-  const now = new Date()
-  // Total approvers configured for this evaluator
-  const totalApprovers: number = evaluator.approvers?.length ?? 1
+  const now             = new Date()
+  const totalApprovers  = evaluator.approvers?.length ?? 1
+  // Approvers sorted by order (1-based); default order = their array index + 1
+  const sortedApprovers: any[] = (evaluator.approvers ?? [])
+    .map((a: any, i: number) => ({ ...a, order: a.order ?? i + 1 }))
+    .sort((a: any, b: any) => a.order - b.order)
+
+  const thisApproverOrder: number =
+    sortedApprovers.find((a: any) => a.approverToken === token)?.order ?? 1
 
   for (const ev of evaluationsToProcess) {
-    // Skip if this specific approver has already approved this evaluation
+    // Skip if this approver already approved this evaluation
     const alreadyApproved =
       ev.approvals?.some((a: any) => a.approverEmail === approver.email) ||
-      ev.approverEmail === approver.email // legacy flat field check
+      ev.approverEmail === approver.email
 
     if (alreadyApproved) continue
 
-    // Build the new approvals array after this push
-    const existingApprovals = ev.approvals ?? []
-    const newApprovalCount  = existingApprovals.length + 1
+    // ── Sequential gate ──────────────────────────────────────────────────────
+    // All approvers with order < thisApproverOrder must already be in ev.approvals
+    const predecessors = sortedApprovers.filter((a: any) => a.order < thisApproverOrder)
+    const allPredecessorsDone = predecessors.every((pred: any) =>
+      ev.approvals?.some((a: any) => a.approverEmail === pred.email)
+    )
+    if (!allPredecessorsDone) {
+      return NextResponse.json(
+        { error: 'A previous approver has not yet approved this evaluation. Please wait for them to approve first.' },
+        { status: 403 }
+      )
+    }
+    // ────────────────────────────────────────────────────────────────────────
 
-    // Only mark as 'approved' once ALL configured approvers have approved
+    const existingApprovalCount = ev.approvals?.length ?? 0
+    const newApprovalCount      = existingApprovalCount + 1
+    // Mark fully approved only when all approvers have approved
     const newStatus = newApprovalCount >= totalApprovers ? 'approved' : ev.status
 
     await Evaluation.findByIdAndUpdate(ev._id, {
@@ -91,8 +106,7 @@ export async function POST(
         },
       },
       $set: {
-        status:           newStatus,
-        // Legacy flat fields — set only when fully approved, for backward compat
+        status: newStatus,
         ...(newStatus === 'approved' ? {
           approvedAt:       now,
           approverEmail:    approver.email,
@@ -118,7 +132,7 @@ export async function POST(
     )
   )
 
-  // ── Employee feedback email — only after ALL approvers have approved ───────
+  // Employee feedback email — only after ALL approvers have approved
   const fullyApprovedEvals = await Evaluation.find({
     employeeId:     employee._id,
     evaluatorEmail: evaluator.email,

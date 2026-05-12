@@ -29,6 +29,22 @@ export default async function ApproverPage({
     if (found) { approver = found; break }
   }
 
+  // Sort approvers by order
+const sortedApprovers = [...(evaluator?.approvers ?? [])]
+  .map((a: any, i: number) => ({ ...a, order: a.order ?? i + 1 }))
+  .sort((a: any, b: any) => a.order - b.order)
+
+const thisApproverOrder: number =
+  sortedApprovers.find((a: any) => a.approverToken === token)?.order ?? 1
+
+// Check if a predecessor has NOT yet approved any of the evals
+const predecessors = sortedApprovers.filter((a: any) => a.order < thisApproverOrder)
+const isSequentiallyBlocked = evals.some((e: any) =>
+  predecessors.some(
+    (pred: any) => !e.approvals?.some((a: any) => a.approverEmail === pred.email)
+  )
+)
+
   const evaluations = await Evaluation.find({
     employeeId: emp._id,
     status:     { $in: ['submitted', 'approved'] },
@@ -117,6 +133,56 @@ export default async function ApproverPage({
       </div>
     )
   }
+
+  // ── Sequentially blocked state ───────────────────────────────
+if (isSequentiallyBlocked) {
+  const pendingPredecessor = predecessors.find((pred: any) =>
+    evals.some((e: any) => !e.approvals?.some((a: any) => a.approverEmail === pred.email))
+  )
+  return (
+    <div style={{
+      minHeight: '100vh',
+      background: 'linear-gradient(135deg, #eef3fc 0%, #e8f5e6 100%)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      fontFamily: 'Arial, sans-serif', padding: '24px 16px',
+    }}>
+      <div style={{ width: '100%', maxWidth: 520, textAlign: 'center' }}>
+        <p style={{ margin: '0 0 4px', fontSize: 28, fontWeight: 'bold', letterSpacing: 2 }}>
+          <span style={{ color: '#60ae56' }}>e</span>
+          <span style={{ color: '#2b57a5' }}>STEP</span>
+        </p>
+        <p style={{ margin: '0 0 28px', fontSize: 12, color: '#4a6fa5' }}>
+          Employee's Structured Tracking and Evaluation Platform
+        </p>
+        <div style={{ background: '#fff', borderRadius: 12, overflow: 'hidden', boxShadow: '0 2px 16px rgba(0,0,0,0.10)' }}>
+          <div style={{ background: 'linear-gradient(135deg, #92400e 0%, #d97706 100%)', padding: '20px 32px' }}>
+            <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#fff', letterSpacing: 1 }}>
+              Approval Pending — Action Required by Previous Approver
+            </p>
+          </div>
+          <div style={{ padding: '32px' }}>
+            <p style={{ fontSize: 16, color: '#1e293b', marginBottom: 12 }}>
+              Hi <strong>{approver?.name}</strong>,
+            </p>
+            <p style={{ fontSize: 14, color: '#374151', lineHeight: 1.7, marginBottom: 20 }}>
+              You are <strong>Approver {thisApproverOrder}</strong> in the sequential approval chain for{' '}
+              <strong>{emp.name}</strong>'s evaluation. Your turn begins after{' '}
+              <strong>{pendingPredecessor?.name ?? 'the previous approver'}</strong> completes their review.
+            </p>
+            <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '12px 16px', fontSize: 13, color: '#92400e' }}>
+              ⏳ Please check back after the preceding approver has submitted their comments.
+            </div>
+          </div>
+          <div style={{ background: '#f8fafc', borderTop: '1px solid #e2e8f0', padding: '16px 32px', textAlign: 'center' }}>
+            <p style={{ margin: 0, fontSize: 12, color: '#94a3b8' }}>
+              © {new Date().getFullYear()} Envirocare Labs. All rights reserved. — eSTEP
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
 
   // ── Main approver page ───────────────────────────────────────
   return (
@@ -313,11 +379,11 @@ export default async function ApproverPage({
                 approverEmail={approver?.email ?? ''}
                 approverToken={token}
                 evaluationIds={evals
-                  .filter((e: any) =>
-                    !e.approvals?.some((a: any) => a.approverEmail === approver?.email) &&
-                  e.approverEmail !== approver?.email
-                )
-                .map((e: any) => e._id)}
+  .filter((e: any) =>
+    !e.approvals?.some((a: any) => a.approverEmail === approver?.email) &&
+    e.approverEmail !== approver?.email
+  )
+  .map((e: any) => e._id)}
               />
             </div>
 

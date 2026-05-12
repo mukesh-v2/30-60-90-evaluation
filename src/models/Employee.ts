@@ -13,6 +13,7 @@ export interface IApproverDoc {
   name:         string
   email:        string
   approverToken: string   // single token — approver sees ALL periods
+  order:         number 
 }
 
 interface IMonthlyEntry {
@@ -61,6 +62,7 @@ const ApproverSchema = new Schema(
     name:          { type: String, required: true, trim: true },
     email:         { type: String, required: true, trim: true, lowercase: true },
     approverToken: { type: String, required: false, default: '' },
+    order:         { type: Number, required: false, default: 1 },
   },
   { _id: false }   // ← important: no separate _id per approver
 )

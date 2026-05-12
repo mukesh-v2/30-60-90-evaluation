@@ -456,8 +456,8 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
         <div className="mt-3 pt-3 border-t border-gray-100">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-gray-500 camelcase tracking-wide">
-              Approvers
-            </span>
+  Approvers <span className="font-normal text-gray-400">(sequential — top to bottom)</span>
+</span>
             <button
               type="button"
               onClick={() => addApprover(idx)}
@@ -477,10 +477,14 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
             {ev.approvers.map((ap, apIdx) => (
               <div key={apIdx} className="flex items-center gap-2 bg-orange-50
                 border border-orange-100 rounded-lg px-3 py-2">
-                <div className="w-5 h-5 rounded-full bg-orange-200 flex items-center
-                  justify-center text-xs font-bold text-orange-700 shrink-0">
-                  {ap.name ? ap.name.charAt(0).toUpperCase() : apIdx + 1}
-                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+  <span className="w-5 h-5 rounded-full bg-orange-200 flex items-center justify-center text-xs font-bold text-orange-700">
+    {apIdx + 1}
+  </span>
+  {apIdx > 0 && (
+    <span className="text-xs text-gray-400 whitespace-nowrap">← approves after #{apIdx}</span>
+  )}
+</div>
                 <input
                   type="text"
                   value={ap.name}
