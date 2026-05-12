@@ -19,8 +19,9 @@ function fmtDateTime(d: any): string {
 }
 
 // Resolve approver info from an evaluation — supports both new approvals[] and legacy flat fields
-function getApproverInfo(ev: any) {
-  if (ev.approvals && ev.approvals.length > 0) {
+function getApproverInfo(ev: any, employeeEvaluators: any[], evaluatorEmail: string) {
+  // New approvals array — preferred
+  if (ev?.approvals && ev.approvals.length > 0) {
     return {
       names:    ev.approvals.map((a: any) => a.approverName || a.approverEmail).join(' | '),
       emails:   ev.approvals.map((a: any) => a.approverEmail).join(' | '),
@@ -28,16 +29,30 @@ function getApproverInfo(ev: any) {
       comments: ev.approvals.map((a: any) => a.approverComments || '—').join(' | '),
     }
   }
-  // Legacy fallback
-  if (ev.approverEmail) {
+  // Legacy flat fields — resolve name from Employee model
+  if (ev?.approverEmail) {
+    const evaluator = employeeEvaluators?.find((e: any) => e.email === evaluatorEmail)
+    const approverDoc = evaluator?.approvers?.find(
+      (a: any) => a.email?.toLowerCase() === ev.approverEmail?.toLowerCase()
+    )
     return {
-      names:    ev.approverEmail,
+      names:    approverDoc?.name || ev.approverEmail,
       emails:   ev.approverEmail,
       dates:    fmtDateTime(ev.approvedAt),
       comments: ev.approverComments || '—',
     }
   }
   return { names: '', emails: '', dates: '', comments: '' }
+}
+
+// Returns ALL configured approvers for an evaluator (regardless of approval status)
+function getAssignedApprovers(employeeEvaluators: any[], evaluatorEmail: string) {
+  const evaluator = employeeEvaluators?.find((e: any) => e.email === evaluatorEmail)
+  if (!evaluator?.approvers?.length) return { names: '', emails: '' }
+  return {
+    names:  evaluator.approvers.map((a: any) => a.name  || a.email).join(' | '),
+    emails: evaluator.approvers.map((a: any) => a.email).join(' | '),
+  }
 }
 
 const PERIOD_30_PARAMS = [
@@ -91,14 +106,16 @@ export async function GET(req: NextRequest) {
     'Process & SOP Alignment – Rating',
     'Work Discipline & Compliance – Rating',
     '30-Day Submitted On', '30-Day Status',
-    '30-Day Approvers', '30-Day Approvers Email', '30-Day Approved On', '30-Day Approver Comments',
+    '30-Day Assigned Approvers', '30-Day Assigned Approvers Email',
+'30-Day Approved By', '30-Day Approved By Email', '30-Day Approved On', '30-Day Approver Comments',
     // 60-Day
     '60-Day Eval Date', '60-Day Evaluator',
     'Independent Task Execution – Rating',
     'Quality & Timeliness of Output – Rating',
     'Cross-functional Coordination – Rating',
     '60-Day Submitted On', '60-Day Status',
-    '60-Day Approvers', '60-Day Approvers Email', '60-Day Approved On', '60-Day Approver Comments',
+    '60-Day Assigned Approvers', '60-Day Assigned Approvers Email',
+'60-Day Approved By', '60-Day Approved By Email', '60-Day Approved On', '60-Day Approver Comments',
     // 90-Day
     '90-Day Eval Date', '90-Day Evaluator',
     'Delivery at Role Level – Rating',
@@ -106,7 +123,8 @@ export async function GET(req: NextRequest) {
     'Quality & Process Discipline – Rating',
     'Problem Handling & Initiative – Rating',
     '90-Day Submitted On', '90-Day Status',
-    '90-Day Approvers', '90-Day Approvers Email', '90-Day Approved On', '90-Day Approver Comments',
+    '90-Day Assigned Approvers', '90-Day Assigned Approvers Email',
+'90-Day Approved By', '90-Day Approved By Email', '90-Day Approved On', '90-Day Approver Comments',
     // HR Decision
     'HR Decision', 'HR Remarks', 'Employee Feedback (90-Day)',
     'Probation Status', 'Exit Date', 'Record Created On',
@@ -130,9 +148,13 @@ export async function GET(req: NextRequest) {
       return match?.name ?? ev.evaluatorEmail ?? ''
     }
 
-    const ap30 = getApproverInfo(ev30)
-    const ap60 = getApproverInfo(ev60)
-    const ap90 = getApproverInfo(ev90)
+    const ap30 = getApproverInfo(ev30, (emp as any).evaluators, (ev30 as any)?.evaluatorEmail)
+const ap60 = getApproverInfo(ev60, (emp as any).evaluators, (ev60 as any)?.evaluatorEmail)
+const ap90 = getApproverInfo(ev90, (emp as any).evaluators, (ev90 as any)?.evaluatorEmail)
+
+const assigned30 = getAssignedApprovers((emp as any).evaluators, (ev30 as any)?.evaluatorEmail ?? '')
+const assigned60 = getAssignedApprovers((emp as any).evaluators, (ev60 as any)?.evaluatorEmail ?? '')
+const assigned90 = getAssignedApprovers((emp as any).evaluators, (ev90 as any)?.evaluatorEmail ?? '')
 
     const hrDecisionLabel: Record<string, string> = {
       continue_probation:   'Continue Probation',
@@ -171,7 +193,7 @@ export async function GET(req: NextRequest) {
       getRating(ev30, PERIOD_30_PARAMS[2]),
       fmtDateTime((ev30 as any)?.submittedAt),
       ev30?.status ?? 'pending',
-      ap30.names, ap30.emails, ap30.dates, ap30.comments,
+      assigned30.names, assigned30.emails, ap30.names, ap30.emails, ap30.dates, ap30.comments,
       // 60-Day
       fmtDate(e.evalDate60),
       evalName(ev60),
@@ -180,7 +202,7 @@ export async function GET(req: NextRequest) {
       getRating(ev60, PERIOD_60_PARAMS[2]),
       fmtDateTime((ev60 as any)?.submittedAt),
       ev60?.status ?? 'pending',
-      ap60.names, ap60.emails, ap60.dates, ap60.comments,
+      assigned60.names, assigned60.emails, ap60.names, ap60.emails, ap60.dates, ap60.comments,
       // 90-Day
       fmtDate(e.evalDate90),
       evalName(ev90),
@@ -190,7 +212,7 @@ export async function GET(req: NextRequest) {
       getRating(ev90, PERIOD_90_PARAMS[3]),
       fmtDateTime((ev90 as any)?.submittedAt),
       ev90?.status ?? 'pending',
-      ap90.names, ap90.emails, ap90.dates, ap90.comments,
+      assigned90.names, assigned90.emails, ap90.names, ap90.emails, ap90.dates, ap90.comments,
       // HR Decision
       hrDecisionLabel[e.hrDecision] ?? '',
       e.hrRemarks ?? '',

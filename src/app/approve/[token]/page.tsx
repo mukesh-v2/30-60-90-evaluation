@@ -38,10 +38,8 @@ export default async function ApproverPage({
 
   const allApproved = evals.length > 0 && evals.every(
   (e: any) =>
-    e.status === 'approved' && (
-      e.approvals?.some((a: any) => a.approverEmail === approver?.email) ||
-      e.approverEmail === approver?.email // legacy fallback
-    )
+    e.approvals?.some((a: any) => a.approverEmail === approver?.email) ||
+    e.approverEmail === approver?.email // legacy fallback
 )
 
   // ── Already approved state ───────────────────────────────────
@@ -315,8 +313,11 @@ export default async function ApproverPage({
                 approverEmail={approver?.email ?? ''}
                 approverToken={token}
                 evaluationIds={evals
-                  .filter((e: any) => e.status === 'submitted')
-                  .map((e: any) => e._id)}
+                  .filter((e: any) =>
+                    !e.approvals?.some((a: any) => a.approverEmail === approver?.email) &&
+                  e.approverEmail !== approver?.email
+                )
+                .map((e: any) => e._id)}
               />
             </div>
 

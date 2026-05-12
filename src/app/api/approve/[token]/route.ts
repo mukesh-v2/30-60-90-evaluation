@@ -49,28 +49,38 @@ export async function POST(
     return NextResponse.json({ error: 'Comments are required' }, { status: 400 })
   }
 
-  // Find submitted evaluations for this evaluator
-  const evaluationsToApprove = await Evaluation.find({
+  // ── Fetch submitted OR already-approved evals for this evaluator ──────────
+  // We include 'approved' so that a second approver can still add their entry
+  // even after the first approver already flipped the status.
+  const evaluationsToProcess = await Evaluation.find({
     employeeId:     employee._id,
     evaluatorEmail: evaluator.email,
-    status:         'submitted',
+    status:         { $in: ['submitted', 'approved'] },
   })
 
-  if (evaluationsToApprove.length === 0) {
-    return NextResponse.json({ error: 'No submitted evaluations found, or already approved.' }, { status: 400 })
+  if (evaluationsToProcess.length === 0) {
+    return NextResponse.json({ error: 'No evaluations found for this evaluator.' }, { status: 400 })
   }
 
   const now = new Date()
+  // Total approvers configured for this evaluator
+  const totalApprovers: number = evaluator.approvers?.length ?? 1
 
-  for (const ev of evaluationsToApprove) {
-    // Guard: skip if this approver already approved this evaluation
+  for (const ev of evaluationsToProcess) {
+    // Skip if this specific approver has already approved this evaluation
     const alreadyApproved =
       ev.approvals?.some((a: any) => a.approverEmail === approver.email) ||
       ev.approverEmail === approver.email // legacy flat field check
 
     if (alreadyApproved) continue
 
-    // Push into approvals array
+    // Build the new approvals array after this push
+    const existingApprovals = ev.approvals ?? []
+    const newApprovalCount  = existingApprovals.length + 1
+
+    // Only mark as 'approved' once ALL configured approvers have approved
+    const newStatus = newApprovalCount >= totalApprovers ? 'approved' : ev.status
+
     await Evaluation.findByIdAndUpdate(ev._id, {
       $push: {
         approvals: {
@@ -80,25 +90,21 @@ export async function POST(
           approvedAt:       now,
         },
       },
-      // Set status to approved (first approver wins — subsequent approvers add to array but status stays approved)
       $set: {
-        status:    'approved',
-        approvedAt: now, // also set legacy field for backward compat
-        approverEmail:    approver.email,
-        approverComments: approverComments.trim(),
+        status:           newStatus,
+        // Legacy flat fields — set only when fully approved, for backward compat
+        ...(newStatus === 'approved' ? {
+          approvedAt:       now,
+          approverEmail:    approver.email,
+          approverComments: approverComments.trim(),
+        } : {}),
       },
     })
   }
 
-  // Re-fetch to get updated docs for email sending
-  const approvedEvals = await Evaluation.find({
-    employeeId:     employee._id,
-    evaluatorEmail: evaluator.email,
-    status:         'approved',
-  })
-
+  // Confirmation email to this approver
   await Promise.allSettled(
-    approvedEvals.map(ev =>
+    evaluationsToProcess.map(ev =>
       sendApproverConfirmation({
         to:            approver.email,
         approverName:  approver.name,
@@ -112,11 +118,17 @@ export async function POST(
     )
   )
 
-  // Send employee feedback email (only once per period, unchanged logic)
-  for (const ev of evaluationsToApprove) {
+  // ── Employee feedback email — only after ALL approvers have approved ───────
+  const fullyApprovedEvals = await Evaluation.find({
+    employeeId:     employee._id,
+    evaluatorEmail: evaluator.email,
+    status:         'approved',
+  })
+
+  for (const ev of fullyApprovedEvals) {
     const alreadyHasToken = await Evaluation.findOne({
-      employeeId:           employee._id,
-      period:               ev.period,
+      employeeId:            employee._id,
+      period:                ev.period,
       employeeFeedbackToken: { $exists: true, $ne: null },
     })
     if (alreadyHasToken) continue
