@@ -12,18 +12,26 @@ interface ParameterScore {
   remark:    string
 }
 
+interface ApprovalEntry {
+  approverName:     string
+  approverEmail:    string
+  approverComments: string
+  approvedAt:       string
+}
+
 interface Evaluation {
   period:            30 | 60 | 90
-  status:            'pending' | 'submitted' | 'approved'  // ← explicit
+  status:            'pending' | 'submitted' | 'approved'
   submittedAt?:      string
   reviewDate?:       string
   evaluatorEmail:    string
   scores:            ParameterScore[]
   decision?:         'continue_probation' | 'discontinue_services'
-  approvedAt?:       string   // ← for future use
-  approverComments?: string   // ← for future use
-  employeeFeedback?:            string          // ← NEW
-  employeeFeedbackSubmittedAt?: string 
+  approvedAt?:       string
+  approverComments?: string
+  approvals?:        ApprovalEntry[]   // ← NEW
+  employeeFeedback?:            string
+  employeeFeedbackSubmittedAt?: string
 }
 
 const RATING_30_60: Record<string, { label: string; color: string; bg: string }> = {
@@ -294,53 +302,74 @@ export default function EvaluationSummary({
                     )}
 
                     {/* ── Approver Comments ── */}
-                    {(ev.approverComments || ev.status === 'approved') && (
-                      <div className="border-t border-gray-100 px-5 py-4 bg-orange-50/50">
-                        <div className="flex items-start gap-2">
-                          <span className="text-orange-500 mt-0.5">✓</span>
-                          <div className="flex-1">
-                            <p className="text-xs font-semibold text-orange-700 mb-1">
-                              Approver Comments
-                              {ev.approvedAt && (
-                                <span className="ml-2 font-normal text-gray-400">
-                                  · {formatDate(ev.approvedAt)}
-                                </span>
-                              )}
-                            </p>
-                            {ev.approverComments ? (
-                              <p className="text-sm text-gray-700 leading-relaxed">
-                                {ev.approverComments}
-                              </p>
-                            ) : (
-                              <p className="text-sm text-gray-400 italic">
-                                No comments provided.
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                        {/* ── Employee Feedback ── */}
-{ev.employeeFeedback && (
-  <div className="border-t border-gray-100 px-5 py-4 bg-blue-50/40">
-    <div className="flex items-start gap-2">
-      <div className="flex-1">
-        <p className="text-xs font-semibold text-blue-700 mb-1">
-          Employee Feedback
-          {ev.employeeFeedbackSubmittedAt && (
-            <span className="ml-2 font-normal text-gray-400">
-              · {formatDate(ev.employeeFeedbackSubmittedAt)}
-            </span>
-          )}
-        </p>
-        <p className="text-sm text-gray-700 leading-relaxed">
-          {ev.employeeFeedback}
-        </p>
-      </div>
+                    {/* ── Approver Comments (sequential, all approvers) ── */}
+{(() => {
+  // Prefer the new approvals[] array; fall back to legacy single field
+  const entries: ApprovalEntry[] =
+    ev.approvals && ev.approvals.length > 0
+      ? ev.approvals
+      : ev.approverComments
+        ? [{ approverName: 'Approver', approverEmail: '', approverComments: ev.approverComments, approvedAt: ev.approvedAt ?? '' }]
+        : []
+
+  if (entries.length === 0 && ev.status !== 'approved') return null
+
+  return (
+    <div className="border-t border-gray-100 px-5 py-4 bg-orange-50/50 space-y-3">
+      {entries.length > 0 ? (
+        entries.map((entry, i) => (
+          <div key={i} className="flex items-start gap-2">
+            <div className="w-6 h-6 rounded-full bg-orange-200 flex items-center justify-center text-xs font-bold text-orange-700 shrink-0 mt-0.5">
+              {i + 1}
+            </div>
+            <div className="flex-1">
+              <p className="text-xs font-semibold text-orange-700 mb-0.5">
+                {entry.approverName}
+                {entry.approvedAt && (
+                  <span className="ml-2 font-normal text-gray-400">
+                    · {formatDate(entry.approvedAt)}
+                  </span>
+                )}
+              </p>
+              {entry.approverEmail && (
+                <p className="text-xs text-gray-400 mb-1">{entry.approverEmail}</p>
+              )}
+              <p className="text-sm text-gray-700 leading-relaxed">
+                {entry.approverComments}
+              </p>
+            </div>
+          </div>
+        ))
+      ) : (
+        <div className="flex items-start gap-2">
+          <span className="text-orange-300 mt-0.5">⏳</span>
+          <p className="text-sm text-gray-400 italic">Awaiting approver comments.</p>
+        </div>
+      )}
+
+      {/* ── Employee Feedback ── */}
+      {ev.employeeFeedback && (
+        <div className="border-t border-orange-100 pt-3">
+          <div className="flex items-start gap-2">
+            <div className="flex-1">
+              <p className="text-xs font-semibold text-blue-700 mb-1">
+                Employee Feedback
+                {ev.employeeFeedbackSubmittedAt && (
+                  <span className="ml-2 font-normal text-gray-400">
+                    · {formatDate(ev.employeeFeedbackSubmittedAt)}
+                  </span>
+                )}
+              </p>
+              <p className="text-sm text-gray-700 leading-relaxed">
+                {ev.employeeFeedback}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
-  </div>
-)}
-                      </div>
-                      
-                    )}
+  )
+})()}
 
                   </div>
                 )
