@@ -67,32 +67,26 @@ export default function EmployeeFeedbackPage({ params }: { params: Promise<{ tok
     setStatus(res.ok ? 'done' : 'error')
   }
 
-  const pageStyle: React.CSSProperties = {
-    minHeight: '100vh',
-    background: 'linear-gradient(135deg, #eef3fc 0%, #e8f5e6 100%)',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    fontFamily: 'Arial, sans-serif', padding: '24px 16px',
-  }
-
   if (status === 'used') return (
-    <div style={pageStyle}>
-      <div style={{ width: '100%', maxWidth: 520, textAlign: 'center' }}>
-        <p style={{ margin: '0 0 4px', fontSize: 28, fontWeight: 'bold', letterSpacing: 2 }}>
-          <span style={{ color: '#60ae56' }}>e</span>
-          <span style={{ color: '#2b57a5' }}>STEP</span>
-        </p>
-        <p style={{ margin: '0 0 28px', fontSize: 12, color: '#4a6fa5', letterSpacing: 0.4 }}>
-          Employee&apos;s Structured Tracking and Evaluation Platform
-        </p>
+    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #eef3fc 0%, #e8f5e6 100%)', fontFamily: 'Arial, sans-serif', padding: '32px 16px' }}>
+      <div style={{ maxWidth: 600, margin: '0 auto' }}>
+        <div style={{ textAlign: 'center', marginBottom: 24 }}>
+          <img src="http://estep.envirocarelabs.com/envirocare-logo.png" alt="Envirocare Labs" width={250} height={80}
+            style={{ objectFit: 'contain', margin: '0 auto 8px', display: 'block' }} />
+          <p style={{ margin: '0 0 2px', fontSize: 28, fontWeight: 'bold', letterSpacing: 2 }}>
+            <span style={{ color: '#60ae56' }}>e</span><span style={{ color: '#2b57a5' }}>STEP</span>
+          </p>
+          <p style={{ margin: 0, fontSize: 12, color: '#4a6fa5', letterSpacing: 0.4 }}>
+            Employee&apos;s Structured Tracking and Evaluation Platform
+          </p>
+        </div>
         <div style={{ background: '#ffffff', borderRadius: 12, overflow: 'hidden', boxShadow: '0 2px 16px rgba(0,0,0,0.10)' }}>
-          <div style={{ background: 'linear-gradient(135deg, #14532d 0%, #16a34a 100%)', padding: '20px 32px' }}>
-            <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#ffffff', letterSpacing: 1 }}>
-              Feedback Submitted
-            </p>
+          <div style={{ background: 'linear-gradient(135deg, #14532d 0%, #16a34a 100%)', padding: '20px 32px', textAlign: 'center' }}>
+            <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#ffffff', letterSpacing: 1 }}>Feedback Submitted</p>
           </div>
-          <div style={{ padding: '32px', textAlign: 'center' }}>
-            <p style={{ fontSize: 16, color: '#1e293b', marginBottom: 12 }}>✓ Already Submitted</p>
-            <p style={{ fontSize: 14, color: '#374151', lineHeight: 1.7 }}>
+          <div style={{ padding: '40px 32px', textAlign: 'center' }}>
+            <p style={{ fontSize: 18, color: '#1e293b', marginBottom: 12, fontWeight: 700 }}>✓ Already Submitted</p>
+            <p style={{ fontSize: 14, color: '#374151', lineHeight: 1.7, margin: 0 }}>
               Your feedback has already been recorded. Thank you!
             </p>
           </div>
@@ -107,24 +101,25 @@ export default function EmployeeFeedbackPage({ params }: { params: Promise<{ tok
   )
 
   if (status === 'done') return (
-    <div style={pageStyle}>
-      <div style={{ width: '100%', maxWidth: 520, textAlign: 'center' }}>
-        <p style={{ margin: '0 0 4px', fontSize: 28, fontWeight: 'bold', letterSpacing: 2 }}>
-          <span style={{ color: '#60ae56' }}>e</span>
-          <span style={{ color: '#2b57a5' }}>STEP</span>
-        </p>
-        <p style={{ margin: '0 0 28px', fontSize: 12, color: '#4a6fa5', letterSpacing: 0.4 }}>
-          Employee&apos;s Structured Tracking and Evaluation Platform
-        </p>
+    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #eef3fc 0%, #e8f5e6 100%)', fontFamily: 'Arial, sans-serif', padding: '32px 16px' }}>
+      <div style={{ maxWidth: 600, margin: '0 auto' }}>
+        <div style={{ textAlign: 'center', marginBottom: 24 }}>
+          <img src="http://estep.envirocarelabs.com/envirocare-logo.png" alt="Envirocare Labs" width={250} height={80}
+            style={{ objectFit: 'contain', margin: '0 auto 8px', display: 'block' }} />
+          <p style={{ margin: '0 0 2px', fontSize: 28, fontWeight: 'bold', letterSpacing: 2 }}>
+            <span style={{ color: '#60ae56' }}>e</span><span style={{ color: '#2b57a5' }}>STEP</span>
+          </p>
+          <p style={{ margin: 0, fontSize: 12, color: '#4a6fa5', letterSpacing: 0.4 }}>
+            Employee&apos;s Structured Tracking and Evaluation Platform
+          </p>
+        </div>
         <div style={{ background: '#ffffff', borderRadius: 12, overflow: 'hidden', boxShadow: '0 2px 16px rgba(0,0,0,0.10)' }}>
-          <div style={{ background: 'linear-gradient(135deg, #14532d 0%, #16a34a 100%)', padding: '20px 32px' }}>
-            <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#ffffff', letterSpacing: 1 }}>
-              Thank You!
-            </p>
+          <div style={{ background: 'linear-gradient(135deg, #60ae56 0%, #2b57a5 100%)', padding: '20px 32px', textAlign: 'center' }}>
+            <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#ffffff', letterSpacing: 1 }}>Thank You!</p>
           </div>
-          <div style={{ padding: '32px', textAlign: 'center' }}>
-            <p style={{ fontSize: 16, color: '#1e293b', marginBottom: 12 }}>✓ Feedback Submitted</p>
-            <p style={{ fontSize: 14, color: '#374151', lineHeight: 1.7 }}>
+          <div style={{ padding: '40px 32px', textAlign: 'center' }}>
+            <p style={{ fontSize: 18, color: '#1e293b', marginBottom: 12, fontWeight: 700 }}>✓ Feedback Submitted</p>
+            <p style={{ fontSize: 14, color: '#374151', lineHeight: 1.7, margin: 0 }}>
               Your feedback has been submitted successfully.
             </p>
           </div>
@@ -139,8 +134,15 @@ export default function EmployeeFeedbackPage({ params }: { params: Promise<{ tok
   )
 
   if (!info) return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg, #eef3fc 0%, #e8f5e6 100%)' }}>
-      <p style={{ color: '#94a3b8', fontFamily: 'Arial, sans-serif' }}>Loading...</p>
+    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #eef3fc 0%, #e8f5e6 100%)', fontFamily: 'Arial, sans-serif', padding: '32px 16px' }}>
+      <div style={{ maxWidth: 600, margin: '0 auto', textAlign: 'center', paddingTop: 80 }}>
+        <img src="http://estep.envirocarelabs.com/envirocare-logo.png" alt="Envirocare Labs" width={250} height={80}
+          style={{ objectFit: 'contain', margin: '0 auto 8px', display: 'block' }} />
+        <p style={{ margin: '0 0 2px', fontSize: 28, fontWeight: 'bold', letterSpacing: 2 }}>
+          <span style={{ color: '#60ae56' }}>e</span><span style={{ color: '#2b57a5' }}>STEP</span>
+        </p>
+        <p style={{ margin: '8px 0 0', fontSize: 14, color: '#94a3b8' }}>Loading...</p>
+      </div>
     </div>
   )
 
@@ -186,7 +188,7 @@ export default function EmployeeFeedbackPage({ params }: { params: Promise<{ tok
         <div style={{ background: '#ffffff', borderRadius: 12, overflow: 'hidden', boxShadow: '0 2px 16px rgba(0,0,0,0.10)' }}>
 
           {/* Banner */}
-          <div style={{ background: 'linear-gradient(135deg, #1e40af 0%, #2b57a5 100%)', padding: '18px 40px', textAlign: 'center' }}>
+          <div style={{ background: 'linear-gradient(135deg, #60ae56 0%, #2b57a5 100%)', padding: '18px 40px', textAlign: 'center' }}>
             <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#ffffff', letterSpacing: 1 }}>
               {PERIOD_TITLE[info.period]} — Employee Feedback
             </p>
