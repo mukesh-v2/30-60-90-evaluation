@@ -3,6 +3,12 @@ import path from 'path'
 import { createTransporter, CC_ADDRESS } from './transporter'
 import { IParameterScore } from '@/models/Evaluation'
 
+interface ApprovalEntry {
+  approverName:     string
+  approverComments: string
+  approvedAt?:      string
+}
+
 interface FeedbackEmailPayload {
   employeeName:     string
   employeeEmail:    string
@@ -12,6 +18,7 @@ interface FeedbackEmailPayload {
   scores:           IParameterScore[]
   approverName:     string
   approverComments: string
+  approvals?:       ApprovalEntry[]   // ← ADD THIS
   feedbackToken:    string
   baseUrl:          string
 }
@@ -26,17 +33,17 @@ const CONTENT: Record<30 | 60 | 90, { subject: string; body: string }> = {
   30: {
     subject: 'Share Your Feedback – 30-Day eSTEP Check-In',
     body: `Following your manager's feedback on your 30-day eSTEP evaluation, we invite you to share your experience.<br/><br/>
-           Please take a moment to complete your feedback using the link below. Your inputs will help us support your growth more effectively.`,
+           Please take a moment to complete your feedback using the link below. Your inputs will help us support your growth more effectively.<b> Please be assured that this Employee Feedback will only be shared with the HR Team.</b>`,
   },
   60: {
     subject: 'Share Your Feedback – 60-Day eSTEP Check-In',
     body: `As a follow-up to your 60-day eSTEP evaluation and your manager's feedback, we'd love to hear from you.<br/><br/>
-           Please use the link below to share your feedback. Your perspective is valuable in helping us enhance your learning and development journey.`,
+           Please use the link below to share your feedback. Your perspective is valuable in helping us enhance your learning and development journey.<b> Please be assured that this Employee Feedback will only be shared with the HR Team.</b>`,
   },
   90: {
     subject: 'Share Your Feedback – 90-Day eSTEP Check-In',
     body: `Following your 90-day eSTEP evaluation and your manager's feedback, we invite you to share your overall experience.<br/><br/>
-           Please take a few minutes to complete your feedback using the link below.`,
+           Please take a few minutes to complete your feedback using the link below.<b> Please be assured that this Employee Feedback will only be shared with the HR Team.</b>`,
   },
 }
 
@@ -158,20 +165,33 @@ export async function sendEmployeeFeedbackEmail(payload: FeedbackEmailPayload) {
             </tbody>
           </table>
 
-          <!-- Approver Comments -->
-          <table width="100%" cellpadding="0" cellspacing="0"
-            style="background:#eef3fc;border-left:4px solid #2b57a5;
-                   border-radius:0 8px 8px 0;margin:0 0 28px;">
-            <tr><td style="padding:16px 20px;">
-              <p style="font-size:12px;font-weight:700;color:#2b57a5;margin:0 0 8px;
-                         text-transform:camelcase;letter-spacing:0.5px;">
-                Feedback from ${payload.approverName}
-              </p>
-              <p style="font-size:14px;color:#374151;margin:0;line-height:1.7;">
-                ${payload.approverComments}
-              </p>
-            </td></tr>
-          </table>
+          <!-- Approver Comments (all approvers) -->
+${(() => {
+  const entries: ApprovalEntry[] =
+    payload.approvals && payload.approvals.length > 0
+      ? payload.approvals
+      : payload.approverComments
+        ? [{ approverName: payload.approverName || 'Approver', approverComments: payload.approverComments }]
+        : []
+
+  if (entries.length === 0) return ''
+
+  return entries.map((entry, i) => `
+    <table width="100%" cellpadding="0" cellspacing="0"
+      style="background:#eef3fc;border-left:4px solid #2b57a5;
+             border-radius:0 8px 8px 0;margin:0 0 12px;">
+      <tr><td style="padding:16px 20px;">
+        <p style="font-size:12px;font-weight:700;color:#2b57a5;margin:0 0 6px;letter-spacing:0.5px;">
+          Approver ${i + 1}: ${entry.approverName}
+          ${entry.approvedAt ? `<span style="font-weight:400;color:#94a3b8;margin-left:8px;">· ${new Date(entry.approvedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>` : ''}
+        </p>
+        <p style="font-size:14px;color:#374151;margin:0;line-height:1.7;">
+          ${entry.approverComments}
+        </p>
+      </td></tr>
+    </table>
+  `).join('')
+})()}
 
           <!-- Feedback CTA -->
           <table width="100%" cellpadding="0" cellspacing="0"
