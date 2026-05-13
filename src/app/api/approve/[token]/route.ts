@@ -140,32 +140,36 @@ export async function POST(
   })
 
   for (const ev of fullyApprovedEvals) {
-    const alreadyHasToken = await Evaluation.findOne({
-      employeeId:            employee._id,
-      period:                ev.period,
-      employeeFeedbackToken: { $exists: true, $ne: null },
-    })
-    if (alreadyHasToken) continue
-    if (!employee.employeeEmail) continue
+  const alreadyHasToken = await Evaluation.findOne({
+    employeeId:            employee._id,
+    period:                ev.period,
+    employeeFeedbackToken: { $exists: true, $ne: null },
+  })
+  if (alreadyHasToken) continue
+  if (!employee.employeeEmail) continue
 
-    const feedbackToken = randomBytes(32).toString('hex')
-    await Evaluation.findByIdAndUpdate(ev._id, { employeeFeedbackToken: feedbackToken })
+  const feedbackToken = randomBytes(32).toString('hex')
+  await Evaluation.findByIdAndUpdate(ev._id, { employeeFeedbackToken: feedbackToken })
 
-    sendEmployeeFeedbackEmail({
-      employeeName:     employee.name,
-      employeeEmail:    employee.employeeEmail,
-      employeeCode:     employee.employeeCode,
-      period:           ev.period as 30 | 60 | 90,
-      evaluatorName:    evaluator.name ?? evaluator.email,
-      scores:           ev.scores,
-      approverName:     approver.name,
-      approverComments: approverComments.trim(),
-      feedbackToken,
-      baseUrl,
-    }).catch(err =>
-      console.error(`[Employee Feedback Email] period=${ev.period} failed:`, err)
-    )
-  }
+  // Re-fetch so ev.approvals[] includes the approval just pushed above
+  const freshEv = await Evaluation.findById(ev._id).lean() as any
+
+  sendEmployeeFeedbackEmail({
+    employeeName:     employee.name,
+    employeeEmail:    employee.employeeEmail,
+    employeeCode:     employee.employeeCode,
+    period:           ev.period as 30 | 60 | 90,
+    evaluatorName:    evaluator.name ?? evaluator.email,
+    scores:           ev.scores,
+    approverName:     approver.name,
+    approverComments: approverComments.trim(),
+    approvals:        freshEv?.approvals ?? [],   // ← ADD THIS
+    feedbackToken,
+    baseUrl,
+  }).catch(err =>
+    console.error(`[Employee Feedback Email] period=${ev.period} failed:`, err)
+  )
+}
 
   return NextResponse.json({ success: true })
 }

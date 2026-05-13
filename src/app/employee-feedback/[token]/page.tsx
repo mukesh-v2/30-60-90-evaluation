@@ -4,9 +4,9 @@ import { ScoreTable30_60, ScoreTable90, type ParameterScore } from '@/components
 import { formatDate } from '@/lib/utils/dateUtils'
 
 const HEADER_COLOR: Record<number, string> = {
-  30: 'bg-blue-600',
-  60: 'bg-purple-600',
-  90: 'bg-green-700',
+  30: '#2b57a5',
+  60: '#7c3aed',
+  90: '#166534',
 }
 
 const PERIOD_TITLE: Record<number, string> = {
@@ -26,12 +26,15 @@ interface PageInfo {
   period:           number
   employeeName:     string
   employeeCode:     string
+  department?:      string
+  designation?:     string
+  joiningDate?:     string
   evaluatorName:    string
   evaluatorEmail:   string
   scores:           ParameterScore[]
   approverName:     string
   approverComments: string
-  approvals?:       ApprovalEntry[]    // ← ADD THIS
+  approvals?:       ApprovalEntry[]
   reviewDate?:      string
   submittedAt?:     string
   approvedAt?:      string
@@ -64,165 +67,279 @@ export default function EmployeeFeedbackPage({ params }: { params: Promise<{ tok
     setStatus(res.ok ? 'done' : 'error')
   }
 
+  const pageStyle: React.CSSProperties = {
+    minHeight: '100vh',
+    background: 'linear-gradient(135deg, #eef3fc 0%, #e8f5e6 100%)',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    fontFamily: 'Arial, sans-serif', padding: '24px 16px',
+  }
+
   if (status === 'used') return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#eef3fc] to-[#e8f5e6]">
-      <div className="bg-white rounded-2xl shadow-lg p-10 max-w-md text-center">
-        <p className="text-2xl font-bold text-[#60ae56] mb-2">✓ Already Submitted</p>
-        <p className="text-gray-500">Your feedback has already been recorded. Thank you!</p>
+    <div style={pageStyle}>
+      <div style={{ width: '100%', maxWidth: 520, textAlign: 'center' }}>
+        <p style={{ margin: '0 0 4px', fontSize: 28, fontWeight: 'bold', letterSpacing: 2 }}>
+          <span style={{ color: '#60ae56' }}>e</span>
+          <span style={{ color: '#2b57a5' }}>STEP</span>
+        </p>
+        <p style={{ margin: '0 0 28px', fontSize: 12, color: '#4a6fa5', letterSpacing: 0.4 }}>
+          Employee&apos;s Structured Tracking and Evaluation Platform
+        </p>
+        <div style={{ background: '#ffffff', borderRadius: 12, overflow: 'hidden', boxShadow: '0 2px 16px rgba(0,0,0,0.10)' }}>
+          <div style={{ background: 'linear-gradient(135deg, #14532d 0%, #16a34a 100%)', padding: '20px 32px' }}>
+            <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#ffffff', letterSpacing: 1 }}>
+              Feedback Submitted
+            </p>
+          </div>
+          <div style={{ padding: '32px', textAlign: 'center' }}>
+            <p style={{ fontSize: 16, color: '#1e293b', marginBottom: 12 }}>✓ Already Submitted</p>
+            <p style={{ fontSize: 14, color: '#374151', lineHeight: 1.7 }}>
+              Your feedback has already been recorded. Thank you!
+            </p>
+          </div>
+          <div style={{ background: '#f8fafc', borderTop: '1px solid #e2e8f0', padding: '16px 32px', textAlign: 'center' }}>
+            <p style={{ margin: 0, fontSize: 12, color: '#94a3b8' }}>
+              © {new Date().getFullYear()} Envirocare Labs. All rights reserved. — eSTEP
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   )
 
   if (status === 'done') return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#eef3fc] to-[#e8f5e6]">
-      <div className="bg-white rounded-2xl shadow-lg p-10 max-w-md text-center">
-        <p className="text-2xl font-bold text-[#60ae56] mb-2">✓ Thank You!</p>
-        <p className="text-gray-500">Your feedback has been submitted successfully.</p>
+    <div style={pageStyle}>
+      <div style={{ width: '100%', maxWidth: 520, textAlign: 'center' }}>
+        <p style={{ margin: '0 0 4px', fontSize: 28, fontWeight: 'bold', letterSpacing: 2 }}>
+          <span style={{ color: '#60ae56' }}>e</span>
+          <span style={{ color: '#2b57a5' }}>STEP</span>
+        </p>
+        <p style={{ margin: '0 0 28px', fontSize: 12, color: '#4a6fa5', letterSpacing: 0.4 }}>
+          Employee&apos;s Structured Tracking and Evaluation Platform
+        </p>
+        <div style={{ background: '#ffffff', borderRadius: 12, overflow: 'hidden', boxShadow: '0 2px 16px rgba(0,0,0,0.10)' }}>
+          <div style={{ background: 'linear-gradient(135deg, #14532d 0%, #16a34a 100%)', padding: '20px 32px' }}>
+            <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#ffffff', letterSpacing: 1 }}>
+              Thank You!
+            </p>
+          </div>
+          <div style={{ padding: '32px', textAlign: 'center' }}>
+            <p style={{ fontSize: 16, color: '#1e293b', marginBottom: 12 }}>✓ Feedback Submitted</p>
+            <p style={{ fontSize: 14, color: '#374151', lineHeight: 1.7 }}>
+              Your feedback has been submitted successfully.
+            </p>
+          </div>
+          <div style={{ background: '#f8fafc', borderTop: '1px solid #e2e8f0', padding: '16px 32px', textAlign: 'center' }}>
+            <p style={{ margin: 0, fontSize: 12, color: '#94a3b8' }}>
+              © {new Date().getFullYear()} Envirocare Labs. All rights reserved. — eSTEP
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   )
 
   if (!info) return (
-    <div className="min-h-screen flex items-center justify-center">
-      <p className="text-gray-400">Loading...</p>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg, #eef3fc 0%, #e8f5e6 100%)' }}>
+      <p style={{ color: '#94a3b8', fontFamily: 'Arial, sans-serif' }}>Loading...</p>
     </div>
   )
 
   const is90 = info.period === 90
+  const headerColor = HEADER_COLOR[info.period] ?? '#2b57a5'
 
-  return (
-    <div className="min-h-screen bg-white p-4 py-10">
-      <div className="max-w-4xl mx-auto space-y-5">
-
-        {/* Brand Header */}
-        <div className="bg-gradient-to-br from-[#eef3fc] to-[#e8f5e6] rounded-2xl shadow-sm border border-gray-100 px-6 py-5 flex items-center gap-4">
-          <img src="http://estep.envirocarelabs.com/envirocare-logo.png" alt="Envirocare Labs" width="225" height="60" />
-          <div>
-            <p className="text-xl font-bold leading-tight">
-              <span style={{ color: '#60ae56' }}>e</span>
-              <span style={{ color: '#2b57a5' }}>STEP</span>
-            </p>
-            <p className="text-xs text-gray-400">Structured Tracking &amp; Evaluation Platform</p>
-          </div>
-        </div>
-
-        {/* Evaluator + Evaluation card — mirrors EvaluationSummary exactly */}
-        <div>
-          {/* Evaluator header row */}
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center text-sm font-bold text-gray-600 flex-shrink-0">
-              {info.evaluatorName.charAt(0).toUpperCase()}
-            </div>
-            <div>
-              <p className="font-semibold text-gray-900">{info.evaluatorName}</p>
-              <p className="text-xs text-gray-400">{info.evaluatorEmail}</p>
-            </div>
-            <span className="ml-auto text-xs text-gray-400 bg-gray-100 px-2 py-1 rounded-full">
-              1 evaluation · 1 approved
-            </span>
-          </div>
-
-          {/* Evaluation card */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden ml-12">
-
-            {/* Period header */}
-            <div className={`${HEADER_COLOR[info.period]} text-white px-5 py-3 flex items-center justify-between`}>
-              <div className="flex items-center gap-2">
-                <p className="font-semibold text-sm">{PERIOD_TITLE[info.period]}</p>
-                <span className="text-xs font-semibold bg-white/20 px-2 py-0.5 rounded-full">
-                  ✓ Approved
-                </span>
-              </div>
-              <div className="text-right text-xs opacity-75 space-y-0.5">
-                {info.reviewDate  && <p>Review: {formatDate(info.reviewDate)}</p>}
-                {info.submittedAt && <p>Submitted: {formatDate(info.submittedAt)}</p>}
-              </div>
-            </div>
-
-            {/* Score table */}
-            {info.scores.length > 0 ? (
-              is90
-                ? <ScoreTable90    scores={info.scores} />
-                : <ScoreTable30_60 scores={info.scores} period={info.period} />
-            ) : (
-              <p className="px-6 py-4 text-sm text-gray-400 text-center">No score data.</p>
-            )}
-
-            {/* Approver Comments — all approvers from approvals[] */}
-{(() => {
-  const entries: ApprovalEntry[] =
+  // Resolve approvals list (prefer array, fall back to legacy single field)
+  const approvalEntries: ApprovalEntry[] =
     info.approvals && info.approvals.length > 0
       ? info.approvals
       : info.approverComments
         ? [{ approverName: info.approverName || 'Approver', approverEmail: '', approverComments: info.approverComments, approvedAt: info.approvedAt ?? '' }]
         : []
 
-  if (entries.length === 0) return null
-
   return (
-    <div className="border-t border-gray-100 px-5 py-4 bg-orange-50/50 space-y-3">
-      {entries.map((entry, i) => (
-        <div key={i} className="flex items-start gap-2">
-          <div className="w-6 h-6 rounded-full bg-orange-200 flex items-center justify-center text-xs font-bold text-orange-700 shrink-0 mt-0.5">
-            {i + 1}
+    <div style={{
+      minHeight: '100vh',
+      background: 'linear-gradient(135deg, #eef3fc 0%, #e8f5e6 100%)',
+      fontFamily: 'Arial, sans-serif',
+      padding: '32px 16px',
+    }}>
+      <div style={{ maxWidth: 900, margin: '0 auto' }}>
+
+        {/* Brand header — matches approve page exactly */}
+        <div style={{ textAlign: 'center', marginBottom: 24 }}>
+          <img
+            src="http://estep.envirocarelabs.com/envirocare-logo.png"
+            alt="Envirocare Labs"
+            width={250}
+            height={80}
+            style={{ objectFit: 'contain', margin: '0 auto 8px', display: 'block' }}
+          />
+          <p style={{ margin: '0 0 2px', fontSize: 28, fontWeight: 'bold', letterSpacing: 2 }}>
+            <span style={{ color: '#60ae56' }}>e</span>
+            <span style={{ color: '#2b57a5' }}>STEP</span>
+          </p>
+          <p style={{ margin: 0, fontSize: 12, color: '#4a6fa5', letterSpacing: 0.4 }}>
+            Employee&apos;s Structured Tracking and Evaluation Platform
+          </p>
+        </div>
+
+        {/* Main card */}
+        <div style={{ background: '#ffffff', borderRadius: 12, overflow: 'hidden', boxShadow: '0 2px 16px rgba(0,0,0,0.10)' }}>
+
+          {/* Banner */}
+          <div style={{ background: 'linear-gradient(135deg, #1e40af 0%, #2b57a5 100%)', padding: '18px 40px', textAlign: 'center' }}>
+            <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#ffffff', letterSpacing: 1 }}>
+              {PERIOD_TITLE[info.period]} — Employee Feedback
+            </p>
           </div>
-          <div className="flex-1">
-            <p className="text-xs font-semibold text-orange-700 mb-0.5">
-              {entry.approverName}
-              {entry.approvedAt && (
-                <span className="ml-2 font-normal text-gray-400">
-                  · {formatDate(entry.approvedAt)}
-                </span>
+
+          <div style={{ padding: '36px 40px' }}>
+
+            <p style={{ fontSize: 16, color: '#1e293b', margin: '0 0 6px' }}>
+              Hi <strong>{info.employeeName}</strong>,
+            </p>
+            <p style={{ fontSize: 14, color: '#374151', lineHeight: 1.7, margin: '0 0 28px' }}>
+              Your evaluation has been reviewed and approved. Please go through the assessment
+              summary below and share your feedback.
+            </p>
+
+            {/* Employee info card */}
+            <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderLeft: '4px solid #2b57a5', borderRadius: '0 8px 8px 0', padding: '16px 24px', marginBottom: 28 }}>
+              <p style={{ fontSize: 13, fontWeight: 700, color: '#1e40af', margin: '0 0 14px', letterSpacing: 0.5 }}>
+                Employee Details
+              </p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '10px 24px' }}>
+                {[
+                  ['Employee Name', info.employeeName],
+                  ['Employee Code', info.employeeCode],
+                  ['Evaluator',     info.evaluatorName],
+                ].map(([label, val]) => (
+                  <div key={label}>
+                    <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, letterSpacing: 0.5, marginBottom: 2 }}>{label}</div>
+                    <div style={{ fontSize: 13, color: '#1e293b', fontWeight: 600 }}>{val}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Evaluation card */}
+            <p style={{ fontSize: 13, fontWeight: 700, color: '#374151', margin: '0 0 16px', letterSpacing: 0.5, borderBottom: '2px solid #e2e8f0', paddingBottom: 8 }}>
+              Evaluation Summary
+            </p>
+
+            <div style={{ border: '1px solid #e5e7eb', borderRadius: 12, overflow: 'hidden', marginBottom: 28 }}>
+
+              {/* Period header */}
+              <div style={{ background: headerColor, color: '#ffffff', padding: '12px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ fontWeight: 600, fontSize: 14 }}>{PERIOD_TITLE[info.period]}</span>
+                  <span style={{ fontSize: 11, fontWeight: 700, background: 'rgba(255,255,255,0.2)', padding: '2px 8px', borderRadius: 999 }}>
+                    ✓ Approved
+                  </span>
+                </div>
+                <div style={{ textAlign: 'right', fontSize: 12, opacity: 0.75 }}>
+                  {info.reviewDate  && <div>Review: {formatDate(info.reviewDate)}</div>}
+                  {info.submittedAt && <div>Submitted: {formatDate(info.submittedAt)}</div>}
+                </div>
+              </div>
+
+              {/* Score table */}
+              {info.scores.length > 0 ? (
+                is90
+                  ? <ScoreTable90    scores={info.scores} />
+                  : <ScoreTable30_60 scores={info.scores} period={info.period} />
+              ) : (
+                <p style={{ padding: '16px 24px', fontSize: 13, color: '#94a3b8', textAlign: 'center' }}>No score data.</p>
               )}
-            </p>
-            {entry.approverEmail && (
-              <p className="text-xs text-gray-400 mb-1">{entry.approverEmail}</p>
-            )}
-            <p className="text-sm text-gray-700 leading-relaxed">
-              {entry.approverComments}
-            </p>
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-})()}
-          </div>
-        </div>
 
-        {/* Feedback Form */}
-        <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100">
-            <p className="text-xs font-bold text-gray-400 tracking-wide">Your Feedback</p>
-            <p className="text-sm text-gray-500 mt-1">
-              Share your experience, what went well, and what could be improved.
+              {/* Approver Comments — all entries */}
+              {approvalEntries.length > 0 && (
+                <div style={{ borderTop: '1px solid #f3f4f6', padding: '16px 20px', background: '#fffbeb' }}>
+                  {approvalEntries.map((entry, i) => (
+                    <div key={i} style={{ display: 'flex', gap: 10, marginBottom: i < approvalEntries.length - 1 ? 14 : 0 }}>
+                      <div style={{
+                        width: 24, height: 24, borderRadius: '50%',
+                        background: '#fde68a', color: '#92400e',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: 11, fontWeight: 700, flexShrink: 0, marginTop: 2,
+                      }}>
+                        {i + 1}
+                      </div>
+                      <div>
+                        <p style={{ fontSize: 12, fontWeight: 700, color: '#92400e', margin: '0 0 4px' }}>
+                          {entry.approverName}
+                          {entry.approvedAt && (
+                            <span style={{ fontWeight: 400, color: '#94a3b8', marginLeft: 8 }}>
+                              · {formatDate(entry.approvedAt)}
+                            </span>
+                          )}
+                        </p>
+                        <p style={{ fontSize: 13, color: '#374151', margin: 0, lineHeight: 1.7 }}>
+                          {entry.approverComments}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Feedback form */}
+            <div style={{ marginTop: 8, paddingTop: 28, borderTop: '2px solid #e2e8f0' }}>
+              <p style={{ fontSize: 13, fontWeight: 700, color: '#374151', margin: '0 0 16px', letterSpacing: 0.5 }}>
+                Your Feedback
+              </p>
+              <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 16px', lineHeight: 1.7 }}>
+                Share your experience, what went well, and what could be improved.
+              </p>
+              <form onSubmit={handleSubmit}>
+                <textarea
+                  rows={6}
+                  value={feedback}
+                  onChange={e => setFeedback(e.target.value)}
+                  placeholder="Write your feedback here..."
+                  required
+                  style={{
+                    width: '100%', border: '1px solid #d1d5db', borderRadius: 8,
+                    padding: '12px 16px', fontSize: 14, fontFamily: 'Arial, sans-serif',
+                    outline: 'none', resize: 'none', boxSizing: 'border-box',
+                    lineHeight: 1.6, color: '#1e293b',
+                  }}
+                />
+                {status === 'error' && (
+                  <p style={{ color: '#ef4444', fontSize: 13, margin: '8px 0 0' }}>
+                    Something went wrong. Please try again.
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={status === 'loading'}
+                  style={{
+                    marginTop: 16, width: '100%', padding: '12px 0',
+                    background: 'linear-gradient(135deg, #2b57a5 0%, #60ae56 100%)',
+                    color: '#ffffff', border: 'none', borderRadius: 8,
+                    fontSize: 14, fontWeight: 700, cursor: status === 'loading' ? 'not-allowed' : 'pointer',
+                    opacity: status === 'loading' ? 0.6 : 1,
+                    fontFamily: 'Arial, sans-serif',
+                  }}
+                >
+                  {status === 'loading' ? 'Submitting...' : 'Submit Feedback'}
+                </button>
+              </form>
+            </div>
+
+          </div>
+
+          {/* Footer */}
+          <div style={{ background: '#f8fafc', borderTop: '1px solid #e2e8f0', padding: '20px 40px', textAlign: 'center' }}>
+            <p style={{ margin: 0, fontSize: 12, color: '#94a3b8' }}>
+              © {new Date().getFullYear()} Envirocare Labs. All rights reserved. — eSTEP
+            </p>
+            <p style={{ margin: '4px 0 0', fontSize: 11, color: '#cbd5e1' }}>
+              This page is intended only for the employee it was sent to.
             </p>
           </div>
-          <form onSubmit={handleSubmit} className="p-6 space-y-4">
-            <textarea
-              rows={6}
-              value={feedback}
-              onChange={e => setFeedback(e.target.value)}
-              placeholder="Write your feedback here..."
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm
-                         focus:ring-2 focus:ring-[#60ae56] focus:border-transparent outline-none resize-none"
-              required
-            />
-            {status === 'error' && (
-              <p className="text-red-500 text-sm">Something went wrong. Please try again.</p>
-            )}
-            <button
-              type="submit"
-              disabled={status === 'loading'}
-              className="w-full py-3 rounded-xl font-bold text-white text-sm
-                         bg-gradient-to-r from-[#2b57a5] to-[#60ae56]
-                         hover:opacity-90 transition disabled:opacity-50"
-            >
-              {status === 'loading' ? 'Submitting...' : 'Submit Feedback'}
-            </button>
-          </form>
-        </div>
 
+        </div>
       </div>
     </div>
   )
