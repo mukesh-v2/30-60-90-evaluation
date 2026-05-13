@@ -71,52 +71,19 @@ export async function POST(
       employeeFeedbackSubmittedAt: new Date(),
     })
   
-    // ── Notify evaluator and approver ──────────────────────────────
+   // ── Notify HR via CC address only ──────────────────────────────
     const employee = await Employee.findById(evaluation.employeeId)
-  
-    if (employee) {
-      const evaluator = employee.evaluators?.find(
-        (ev: any) => ev.email.toLowerCase() === evaluation.evaluatorEmail.toLowerCase()
-      )
-  
-      const submittedAt = new Date()
-      const basePayload = {
+
+    if (employee && process.env.EMAIL_CC) {
+      await sendEmployeeFeedbackNotification({
         employeeName: employee.name,
         employeeCode: employee.employeeCode,
         period:       evaluation.period as 30 | 60 | 90,
         feedback:     feedback.trim(),
-        submittedAt,
-      }
-  
-      const notifications: Promise<void>[] = []
-  
-      // Notify evaluator
-      if (evaluator?.email) {
-        notifications.push(
-          sendEmployeeFeedbackNotification({
-            ...basePayload,
-            to:            evaluator.email,
-            recipientName: evaluator.name ?? evaluator.email,
-          }).catch(err => console.error('[Feedback Notification] Evaluator failed:', err))
-        )
-      }
-  
-      // Notify all approvers under this evaluator
-      if (evaluator?.approvers?.length) {
-        for (const approver of evaluator.approvers) {
-          if (approver.email) {
-            notifications.push(
-              sendEmployeeFeedbackNotification({
-                ...basePayload,
-                to:            approver.email,
-                recipientName: approver.name ?? approver.email,
-              }).catch(err => console.error('[Feedback Notification] Approver failed:', err))
-            )
-          }
-        }
-      }
-  
-      await Promise.allSettled(notifications)
+        submittedAt:  new Date(),
+        to:           process.env.EMAIL_CC,
+        recipientName: 'HR Team',
+      }).catch(err => console.error('[Feedback Notification] HR notification failed:', err))
     }
   
     return NextResponse.json({ success: true })

@@ -1,4 +1,4 @@
-import { createTransporter, CC_ADDRESS } from './transporter'
+import { createTransporter } from './transporter'
 
 const PERIOD_LABEL: Record<30 | 60 | 90, string> = {
   30: '30-Day (One Month)',
@@ -146,7 +146,6 @@ export async function sendEmployeeFeedbackNotification(payload: FeedbackNotifica
   await transporter.sendMail({
     from:    `"eSTEP – Envirocare Labs" <${process.env.SMTP_USER}>`,
     to:      payload.to,
-    cc:      CC_ADDRESS,
     subject: `Employee Feedback Received — ${payload.employeeName} · ${PERIOD_LABEL[payload.period]}`,
     html,
   })
