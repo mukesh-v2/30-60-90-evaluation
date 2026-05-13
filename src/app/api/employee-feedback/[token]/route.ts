@@ -38,6 +38,7 @@ export async function GET(
     scores:           evaluation.scores ?? [],
     approverName:     evaluation.approverEmail ?? '',
     approverComments: evaluation.approverComments ?? '',
+    approvals:        evaluation.approvals ?? [],   
     reviewDate:       evaluation.reviewDate ?? null,       // ← NEW
     submittedAt:      evaluation.submittedAt ?? null,      // ← NEW
     approvedAt:       evaluation.approvedAt ?? null,       // ← NEW

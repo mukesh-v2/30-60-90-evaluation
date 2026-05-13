@@ -15,6 +15,13 @@ const PERIOD_TITLE: Record<number, string> = {
   90: 'Third Month Evaluation',
 }
 
+interface ApprovalEntry {
+  approverName:     string
+  approverEmail:    string
+  approverComments: string
+  approvedAt:       string
+}
+
 interface PageInfo {
   period:           number
   employeeName:     string
@@ -24,6 +31,7 @@ interface PageInfo {
   scores:           ParameterScore[]
   approverName:     string
   approverComments: string
+  approvals?:       ApprovalEntry[]    // ← ADD THIS
   reviewDate?:      string
   submittedAt?:     string
   approvedAt?:      string
@@ -140,31 +148,45 @@ export default function EmployeeFeedbackPage({ params }: { params: Promise<{ tok
               <p className="px-6 py-4 text-sm text-gray-400 text-center">No score data.</p>
             )}
 
-            {/* Approver Comments — same orange styling as EvaluationSummary */}
-            {(info.approverComments || info.approvedAt) && (
-              <div className="border-t border-gray-100 px-5 py-4 bg-orange-50/50">
-                <div className="flex items-start gap-2">
-                  <span className="text-orange-500 mt-0.5">✓</span>
-                  <div className="flex-1">
-                    <p className="text-xs font-semibold text-orange-700 mb-1">
-                      Approver Comments
-                      {info.approvedAt && (
-                        <span className="ml-2 font-normal text-gray-400">
-                          · {formatDate(info.approvedAt)}
-                        </span>
-                      )}
-                    </p>
-                    {info.approverComments ? (
-                      <p className="text-sm text-gray-700 leading-relaxed">
-                        {info.approverComments}
-                      </p>
-                    ) : (
-                      <p className="text-sm text-gray-400 italic">No comments provided.</p>
-                    )}
-                  </div>
-                </div>
-              </div>
+            {/* Approver Comments — all approvers from approvals[] */}
+{(() => {
+  const entries: ApprovalEntry[] =
+    info.approvals && info.approvals.length > 0
+      ? info.approvals
+      : info.approverComments
+        ? [{ approverName: info.approverName || 'Approver', approverEmail: '', approverComments: info.approverComments, approvedAt: info.approvedAt ?? '' }]
+        : []
+
+  if (entries.length === 0) return null
+
+  return (
+    <div className="border-t border-gray-100 px-5 py-4 bg-orange-50/50 space-y-3">
+      {entries.map((entry, i) => (
+        <div key={i} className="flex items-start gap-2">
+          <div className="w-6 h-6 rounded-full bg-orange-200 flex items-center justify-center text-xs font-bold text-orange-700 shrink-0 mt-0.5">
+            {i + 1}
+          </div>
+          <div className="flex-1">
+            <p className="text-xs font-semibold text-orange-700 mb-0.5">
+              {entry.approverName}
+              {entry.approvedAt && (
+                <span className="ml-2 font-normal text-gray-400">
+                  · {formatDate(entry.approvedAt)}
+                </span>
+              )}
+            </p>
+            {entry.approverEmail && (
+              <p className="text-xs text-gray-400 mb-1">{entry.approverEmail}</p>
             )}
+            <p className="text-sm text-gray-700 leading-relaxed">
+              {entry.approverComments}
+            </p>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+})()}
           </div>
         </div>
 
