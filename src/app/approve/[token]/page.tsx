@@ -63,6 +63,7 @@ const isSequentiallyBlocked =
       )
     )
   )
+  
   // ── STEP 4: Already approved check ────────────────────────────────────
   const allApproved =
     evals.length > 0 &&
