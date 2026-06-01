@@ -42,22 +42,27 @@ export default async function ApproverPage({
 
   // ── STEP 3: Sequential gate (needs both evaluator + evals) ────────────
   const sortedApprovers = [...(evaluator?.approvers ?? [])]
-    .map((a: any, i: number) => ({ ...a, order: a.order ?? i + 1 }))
-    .sort((a: any, b: any) => a.order - b.order)
+  .map((a: any, i: number) => ({ ...a, order: a.order ?? i + 1 }))
+  .sort((a: any, b: any) => a.order - b.order)
 
-  const thisApproverOrder: number =
-    sortedApprovers.find((a: any) => a.approverToken === token)?.order ?? 1
+const thisApproverOrder: number =
+  sortedApprovers.find((a: any) => a.approverToken === token)?.order ?? 1
 
-  const predecessors = sortedApprovers.filter((a: any) => a.order < thisApproverOrder)
+const predecessors = sortedApprovers.filter((a: any) => a.order < thisApproverOrder)
 
-  const isSequentiallyBlocked =
-    predecessors.length > 0 &&
+// Block if:
+//   (a) there are predecessor approvers AND there are no submitted evals yet, OR
+//   (b) there are predecessor approvers AND at least one eval is missing a predecessor's approval
+const isSequentiallyBlocked =
+  predecessors.length > 0 &&
+  (
+    evals.length === 0 ||
     evals.some((e: any) =>
       predecessors.some(
         (pred: any) => !e.approvals?.some((a: any) => a.approverEmail === pred.email)
       )
     )
-
+  )
   // ── STEP 4: Already approved check ────────────────────────────────────
   const allApproved =
     evals.length > 0 &&
