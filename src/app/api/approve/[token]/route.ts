@@ -43,13 +43,14 @@ export async function POST(
   }
   if (!approver || !evaluator) return NextResponse.json({ error: 'Invalid token' }, { status: 404 })
 
-  const { approverComments } = await req.json()
+  const { approverComments, evaluationIds } = await req.json()
   if (!approverComments?.trim()) {
     return NextResponse.json({ error: 'Comments are required' }, { status: 400 })
   }
 
   // Fetch submitted OR already-partially-approved evals for this evaluator
   const evaluationsToProcess = await Evaluation.find({
+    _id:            { $in: evaluationIds }, 
     employeeId:     employee._id,
     evaluatorEmail: evaluator.email,
     status:         { $in: ['submitted', 'approved'] },
