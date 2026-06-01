@@ -34,6 +34,7 @@ export default async function ApproverPage({
   // ── STEP 2: Fetch evaluations ──────────────────────────────────────────
   const evaluations = await Evaluation.find({
     employeeId: emp._id,
+    evaluatorEmail: evaluator.email,          // ← ADD THIS LINE
     status:     { $in: ['submitted', 'approved'] },
   }).sort({ period: 1 }).lean()
 
