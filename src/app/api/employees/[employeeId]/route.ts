@@ -142,23 +142,26 @@ const sendDecisionEmail = body.sendDecisionEmail === true
         const evaluationSummaries = evals.map((ev: any) => {
           // Find the matching evaluator entry on the employee document
           const evaluatorEntry = employee.evaluators.find(
-            (e: any) => e.email.toLowerCase() === ev.evaluatorEmail?.toLowerCase()
-          )
-        
-          // Pick first approver's name (evaluators can have multiple approvers)
-          const approverName = evaluatorEntry?.approvers?.[0]?.name ?? undefined
-        
-          return {
-            period:                       ev.period as 30 | 60 | 90,
-            evaluatorName:                nameMap[ev.evaluatorEmail?.toLowerCase()] ?? ev.evaluatorEmail,
-            approverName,                                         // ← NEW: approver name shown in email
-            scores:                       ev.scores ?? [],
-            approverComments:             ev.approverComments ?? '',
-            employeeFeedback:             ev.employeeFeedback ?? '',             // ← NEW
-            employeeFeedbackSubmittedAt:  ev.employeeFeedbackSubmittedAt        // ← NEW
-                                            ? String(ev.employeeFeedbackSubmittedAt)
-                                            : undefined,
-          }
+  (e: any) => e.email.toLowerCase() === ev.evaluatorEmail?.toLowerCase()
+)
+
+// Sort approvals by approvedAt so they render in order
+const sortedApprovals = [...(ev.approvals ?? [])].sort((a: any, b: any) =>
+  a.approvedAt && b.approvedAt
+    ? new Date(a.approvedAt).getTime() - new Date(b.approvedAt).getTime()
+    : 0
+)
+
+return {
+  period:                       ev.period as 30 | 60 | 90,
+  evaluatorName:                nameMap[ev.evaluatorEmail?.toLowerCase()] ?? ev.evaluatorEmail,
+  approvals:                    sortedApprovals,          // ← pass full approvals array
+  scores:                       ev.scores ?? [],
+  employeeFeedback:             ev.employeeFeedback ?? '',
+  employeeFeedbackSubmittedAt:  ev.employeeFeedbackSubmittedAt
+                                  ? String(ev.employeeFeedbackSubmittedAt)
+                                  : undefined,
+}
         })
       
         sendHRDecisionEmail({

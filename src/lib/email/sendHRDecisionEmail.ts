@@ -9,14 +9,20 @@ interface Score {
   remark:    string
 }
 
+interface ApprovalEntry {
+  approverName:     string
+  approverEmail?:   string
+  approverComments: string
+  approvedAt?:      string
+}
+
 interface EvaluationSummary {
   period:                       30 | 60 | 90
   evaluatorName:                string
-  approverName?:                string       // ← NEW
+  approvals?:                   ApprovalEntry[]   // ← replaces approverName + approverComments
   scores:                       Score[]
-  approverComments?:            string
-  employeeFeedback?:            string       // ← NEW
-  employeeFeedbackSubmittedAt?: string       // ← NEW
+  employeeFeedback?:            string
+  employeeFeedbackSubmittedAt?: string
 }
 
 interface Payload {
@@ -130,40 +136,35 @@ function buildEvaluationBlock(ev: EvaluationSummary): string {
     </tr>` : ''
 
   // Approver row — now shows approver name
-  const approverRow = (ev.approverComments || ev.approverName) ? `
-    <tr style="background:#fff7ed;border-top:1px solid #fed7aa;">
-      <td colspan="4" style="padding:12px 14px;">
-        <table width="100%" cellpadding="0" cellspacing="0">
-          <tr>
-            <td>
-              <span style="font-size:11px;font-weight:700;color:#c2410c;
-                           text-transform:camelcase;letter-spacing:0.4px;">
-                Approver Comments
-              </span>
-              ${ev.approverName ? `
-              <span style="font-size:11px;color:#9a3412;margin-left:4px;">
-                — ${ev.approverName}
-              </span>` : ''}
-            </td>
-          </tr>
-          ${ev.approverComments ? `
-          <tr>
-            <td style="padding-top:4px;">
-              <span style="font-size:13px;color:#374151;line-height:1.6;">
-                ${ev.approverComments}
-              </span>
-            </td>
-          </tr>` : `
-          <tr>
-            <td style="padding-top:4px;">
-              <span style="font-size:13px;color:#9ca3af;font-style:italic;">
-                No comments provided.
-              </span>
-            </td>
-          </tr>`}
-        </table>
-      </td>
-    </tr>` : ''
+  const approvals = ev.approvals && ev.approvals.length > 0 ? ev.approvals : []
+const approverRow = approvals.length > 0 ? approvals.map((entry, i) => `
+  <tr style="background:#fff7ed;border-top:1px solid #fed7aa;">
+    <td colspan="4" style="padding:12px 14px;">
+      <table width="100%" cellpadding="0" cellspacing="0">
+        <tr>
+          <td>
+            <span style="font-size:11px;font-weight:700;color:#c2410c;letter-spacing:0.4px;">
+              Approver ${i + 1} Comments
+            </span>
+            <span style="font-size:11px;color:#9a3412;margin-left:4px;">
+              — ${entry.approverName}
+            </span>
+            ${entry.approvedAt ? `
+            <span style="font-size:11px;color:#d97706;margin-left:6px;">
+              · ${new Date(entry.approvedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+            </span>` : ''}
+          </td>
+        </tr>
+        <tr>
+          <td style="padding-top:4px;">
+            <span style="font-size:13px;color:#374151;line-height:1.6;">
+              ${entry.approverComments || '<em style="color:#9ca3af;">No comments provided.</em>'}
+            </span>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>`).join('') : ''
 
   // Employee feedback row
   const feedbackRow = ev.employeeFeedback ? `
