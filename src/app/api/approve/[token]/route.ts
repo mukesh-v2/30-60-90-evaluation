@@ -73,8 +73,7 @@ export async function POST(
   for (const ev of evaluationsToProcess) {
     // Skip if this approver already approved this evaluation
     const alreadyApproved =
-      ev.approvals?.some((a: any) => a.approverEmail === approver.email) ||
-      ev.approverEmail === approver.email
+      ev.approvals?.some((a: any) => a.approverEmail === approver.email)
 
     if (alreadyApproved) continue
 
@@ -110,8 +109,6 @@ export async function POST(
         status: newStatus,
         ...(newStatus === 'approved' ? {
           approvedAt:       now,
-          approverEmail:    approver.email,
-          approverComments: approverComments.trim(),
         } : {}),
       },
     })
@@ -141,19 +138,34 @@ export async function POST(
   })
 
   for (const ev of fullyApprovedEvals) {
-  const alreadyHasToken = await Evaluation.findOne({
-    employeeId:            employee._id,
-    period:                ev.period,
-    employeeFeedbackToken: { $exists: true, $ne: null },
-  })
-  if (alreadyHasToken) continue
   if (!employee.employeeEmail) continue
 
-  const feedbackToken = randomBytes(32).toString('hex')
-  await Evaluation.findByIdAndUpdate(ev._id, { employeeFeedbackToken: feedbackToken })
-
-  // Re-fetch so ev.approvals[] includes the approval just pushed above
+  // Re-fetch fresh so approvals[] is up-to-date after the push above
   const freshEv = await Evaluation.findById(ev._id).lean() as any
+  const freshApprovals = freshEv?.approvals ?? []
+
+  // Only send when ALL approvers have submitted (approvals count matches totalApprovers)
+  if (freshApprovals.length < totalApprovers) continue
+
+  // Deduplicate: if a feedback token already exists AND all approvers were
+  // already recorded when it was issued, skip re-send
+  const alreadyHasToken = await Evaluation.findOne({
+    _id:                   ev._id,
+    employeeFeedbackToken: { $exists: true, $ne: null },
+  }).lean() as any
+
+  if (alreadyHasToken) {
+    // Token exists — check if approvals count has grown since last send
+    // (i.e. this is the final approver completing the chain)
+    const previousApprovalCount = alreadyHasToken.approvals?.length ?? 0
+    if (previousApprovalCount >= totalApprovers) continue  // already sent with full approvals
+    // Otherwise fall through to re-send with complete approvals
+  }
+
+  const feedbackToken = alreadyHasToken?.employeeFeedbackToken || randomBytes(32).toString('hex')
+  if (!alreadyHasToken) {
+    await Evaluation.findByIdAndUpdate(ev._id, { employeeFeedbackToken: feedbackToken })
+  }
 
   sendEmployeeFeedbackEmail({
     employeeName:     employee.name,
@@ -162,9 +174,9 @@ export async function POST(
     period:           ev.period as 30 | 60 | 90,
     evaluatorName:    evaluator.name ?? evaluator.email,
     scores:           ev.scores,
-    approverName:     approver.name,
-    approverComments: approverComments.trim(),
-    approvals:        freshEv?.approvals ?? [],   // ← ADD THIS
+    approverName:     freshApprovals[freshApprovals.length - 1]?.approverName ?? approver.name,
+    approverComments: freshApprovals[freshApprovals.length - 1]?.approverComments ?? approverComments.trim(),
+    approvals:        freshApprovals,
     feedbackToken,
     baseUrl,
   }).catch(err =>

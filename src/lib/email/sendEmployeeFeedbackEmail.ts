@@ -168,11 +168,15 @@ export async function sendEmployeeFeedbackEmail(payload: FeedbackEmailPayload) {
           <!-- Approver Comments (all approvers) -->
 ${(() => {
   const entries: ApprovalEntry[] =
-    payload.approvals && payload.approvals.length > 0
-      ? payload.approvals
-      : payload.approverComments
-        ? [{ approverName: payload.approverName || 'Approver', approverComments: payload.approverComments }]
-        : []
+  payload.approvals && payload.approvals.length > 0
+    ? [...payload.approvals].sort((a, b) =>
+        a.approvedAt && b.approvedAt
+          ? new Date(a.approvedAt).getTime() - new Date(b.approvedAt).getTime()
+          : 0
+      )
+    : payload.approverComments
+      ? [{ approverName: payload.approverName || 'Approver', approverComments: payload.approverComments }]
+      : []
 
   if (entries.length === 0) return ''
 
