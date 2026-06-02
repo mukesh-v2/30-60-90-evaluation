@@ -68,17 +68,18 @@ export async function PATCH(
 
     // Preserve or generate approver tokens per evaluator
     const existingApprovers: any[] = existingEv?.approvers ?? []
-    const approvers = ((ev.approvers ?? []) as any[]).map((ap: any) => {
-      const normalizedApEmail = ap.email.toLowerCase().trim()
-      const existingAp = existingApprovers.find(
-        (a: any) => a.email.toLowerCase() === normalizedApEmail
-      )
-      return {
-        name:          ap.name.trim(),
-        email:         normalizedApEmail,
-        approverToken: existingAp?.approverToken || randomBytes(32).toString('hex'),
-      }
-    })
+    const approvers = ((ev.approvers ?? []) as any[]).map((ap: any, idx: number) => {
+  const normalizedApEmail = ap.email.toLowerCase().trim()
+  const existingAp = existingApprovers.find(
+    (a: any) => a.email.toLowerCase() === normalizedApEmail
+  )
+  return {
+    name:          ap.name.trim(),
+    email:         normalizedApEmail,
+    approverToken: existingAp?.approverToken || randomBytes(32).toString('hex'),
+    order:         ap.order ?? idx + 1,
+  }
+})
 
     return { name: ev.name.trim(), email: normalizedEmail, token30, token60, token90, approvers }
   })

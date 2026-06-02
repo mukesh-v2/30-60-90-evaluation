@@ -41,11 +41,12 @@ const defaultMonthly = { month1: 0, month2: 0, month3: 0, total: 0, remark: '' }
   ...generateEvaluatorTokens(),
   approvers: ((ev.approvers ?? []) as { name: string; email: string }[])
     .filter(ap => ap.name && ap.email)
-    .map(ap => ({
-      name:          ap.name.trim(),
-      email:         ap.email.toLowerCase().trim(),
-      approverToken: generateApproverToken(),   // ← generates token per approver
-    })),
+    .map((ap, idx) => ({
+  name:          ap.name.trim(),
+  email:         ap.email.toLowerCase().trim(),
+  approverToken: generateApproverToken(),
+  order:         idx + 1,
+})),
 }))
 
 const evaluatorName = evaluatorsWithTokens.length > 0
