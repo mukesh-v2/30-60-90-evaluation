@@ -63,14 +63,13 @@ const isSequentiallyBlocked =
       )
     )
   )
-  
+
   // ── STEP 4: Already approved check ────────────────────────────────────
   const allApproved =
     evals.length > 0 &&
     evals.every(
       (e: any) =>
-        e.approvals?.some((a: any) => a.approverEmail === approver?.email) ||
-        e.approverEmail === approver?.email
+        e.approvals?.some((a: any) => a.approverEmail === approver?.email)
     )
 
   // ── Already approved state ─────────────────────────────────────────────
@@ -282,16 +281,16 @@ const isSequentiallyBlocked =
                 Your Comments &amp; Approval
               </p>
               <ApproverForm
-                employeeId={emp._id}
-                approverEmail={approver?.email ?? ''}
-                approverToken={token}
-                evaluationIds={evals
-                  .filter((e: any) =>
-                    !e.approvals?.some((a: any) => a.approverEmail === approver?.email) &&
-                    e.approverEmail !== approver?.email
-                  )
-                  .map((e: any) => e._id)}
-              />
+  employeeId={emp._id}
+  approverEmail={approver?.email ?? ''}
+  approverToken={token}
+  evaluations={evals
+    .filter((e: any) =>
+      !e.approvals?.some((a: any) => a.approverEmail === approver?.email) &&
+      e.approverEmail !== approver?.email
+    )
+    .map((e: any) => ({ id: String(e._id), period: e.period as 30 | 60 | 90 }))}
+/>
             </div>
 
           </div>

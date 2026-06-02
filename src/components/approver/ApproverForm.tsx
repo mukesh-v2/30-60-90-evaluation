@@ -3,48 +3,63 @@
 import { useState } from 'react'
 import Image from 'next/image'
 
+interface EvalItem {
+  id: string
+  period: 30 | 60 | 90
+}
+
 interface Props {
   employeeId:    string
   approverEmail: string
   approverToken: string
-  evaluationIds: string[]
+  evaluations:   EvalItem[]   // ← changed from evaluationIds: string[]
+}
+
+const PERIOD_LABELS: Record<number, string> = {
+  30: 'One Month (30-Day)',
+  60: 'Two Month (60-Day)',
+  90: 'Three Month (90-Day)',
 }
 
 export default function ApproverForm({
   employeeId,
   approverEmail,
   approverToken,
-  evaluationIds,
+  evaluations,
 }: Props) {
-  const [comments, setComments] = useState('')
-  const [saving,   setSaving]   = useState(false)
-  const [done,     setDone]     = useState(false)
-  const [error,    setError]    = useState('')
+  const [comments, setComments] = useState<Record<string, string>>(
+    Object.fromEntries(evaluations.map(e => [e.id, '']))
+  )
+  const [saving, setSaving]   = useState(false)
+  const [done,   setDone]     = useState(false)
+  const [error,  setError]    = useState('')
 
   const handleApprove = async () => {
-    if (!comments.trim()) {
-      setError('Please enter your comments before approving.')
+    const missing = evaluations.filter(e => !comments[e.id]?.trim())
+    if (missing.length > 0) {
+      setError(`Please enter comments for: ${missing.map(e => `${e.period}-day evaluation`).join(', ')}`)
       return
     }
     setSaving(true)
     setError('')
 
     try {
-      const res = await fetch(`/api/approve/${approverToken}`, {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({
-          approverEmail,
-          approverComments: comments.trim(),
-          evaluationIds,
-        }),
-      })
-
-      if (!res.ok) {
-        const d = await res.json()
-        throw new Error(d.error || 'Approval failed')
+      // Submit each evaluation separately so comments are scoped correctly
+      for (const ev of evaluations) {
+        const res = await fetch(`/api/approve/${approverToken}`, {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({
+            approverEmail,
+            approverComments: comments[ev.id].trim(),
+            evaluationIds:    [ev.id],   // ← one ID at a time
+          }),
+        })
+        if (!res.ok) {
+          const d = await res.json()
+          throw new Error(d.error || 'Approval failed')
+        }
       }
-
       setDone(true)
     } catch (err: any) {
       setError(err.message)
@@ -56,77 +71,52 @@ export default function ApproverForm({
   if (done) {
     return (
       <div className="card text-center py-12">
-        {/* Brand mark */}
         <div className="flex flex-col items-center mb-6">
-          <Image
-            src="/envirocare-logo.png"
-            alt="Envirocare Labs"
-            width={150}
-            height={150}
-            className="rounded-full object-contain mb-3"
-          />
+          <Image src="/envirocare-logo.png" alt="Envirocare Labs" width={150} height={150} className="rounded-full object-contain mb-3" />
           <p className="text-xl font-bold">
             <span style={{ color: '#60ae56' }}>e</span>
             <span style={{ color: '#2b57a5' }}>STEP</span>
           </p>
         </div>
-
-        {/* Success icon */}
-        <div
-          className="w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4"
-          style={{ backgroundColor: '#e8f5e6', border: '2px solid #60ae56' }}
-        >
+        <div className="w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4" style={{ backgroundColor: '#e8f5e6', border: '2px solid #60ae56' }}>
           <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="#60ae56" strokeWidth={2.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
           </svg>
         </div>
-
-        <h2 className="text-xl font-bold mb-2" style={{ color: '#2b57a5' }}>
-          Evaluation Approved
-        </h2>
-        <p className="text-gray-500 text-sm max-w-sm mx-auto">
-          Your comments have been saved and the evaluation has been marked as approved.
-        </p>
-
-        <p className="text-xs text-gray-300 mt-8">
-          Envirocare Labs &mdash; Analysis and Beyond
-        </p>
+        <h2 className="text-xl font-bold mb-2" style={{ color: '#2b57a5' }}>Evaluation Approved</h2>
+        <p className="text-gray-500 text-sm max-w-sm mx-auto">Your comments have been saved and the evaluation has been marked as approved.</p>
+        <p className="text-xs text-gray-300 mt-8">Envirocare Labs &mdash; Analysis and Beyond</p>
       </div>
     )
   }
 
   return (
     <div className="card">
-
-      {/* Section header with accent bar */}
-      <div className="flex items-start gap-3 mb-4">
-        <div
-          className="w-1 self-stretch rounded-full flex-shrink-0"
-          style={{ backgroundColor: '#2b57a5' }}
-        />
+      <div className="flex items-start gap-3 mb-6">
+        <div className="w-1 self-stretch rounded-full flex-shrink-0" style={{ backgroundColor: '#2b57a5' }} />
         <div>
-          <h2 className="text-lg font-semibold text-gray-900">
-            Approver Comments
-          </h2>
-          <p className="text-sm text-gray-400 mt-0.5">
-            Review the evaluations above and enter your comments before approving.
-          </p>
+          <h2 className="text-lg font-semibold text-gray-900">Approver Comments</h2>
+          <p className="text-sm text-gray-400 mt-0.5">Enter your comments for each evaluation before approving.</p>
         </div>
       </div>
 
-      <textarea
-        value={comments}
-        onChange={e => setComments(e.target.value)}
-        placeholder="Enter your comments, observations, or feedback on this evaluation..."
-        rows={5}
-        className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm
-          outline-none resize-none mb-4 transition"
-        style={{
-          outlineColor: '#2b57a5',
-        }}
-        onFocus={e => (e.target.style.borderColor = '#2b57a5')}
-        onBlur={e  => (e.target.style.borderColor = '#e5e7eb')}
-      />
+      {evaluations.map(ev => (
+        <div key={ev.id} className="mb-6">
+          <label className="block text-sm font-semibold text-gray-700 mb-2">
+            {PERIOD_LABELS[ev.period] ?? `${ev.period}-Day`} Evaluation
+          </label>
+          <textarea
+            value={comments[ev.id] ?? ''}
+            onChange={e => setComments(prev => ({ ...prev, [ev.id]: e.target.value }))}
+            placeholder={`Enter your comments for the ${ev.period}-day evaluation...`}
+            rows={4}
+            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none resize-none transition"
+            style={{ outlineColor: '#2b57a5' }}
+            onFocus={e  => (e.target.style.borderColor = '#2b57a5')}
+            onBlur={e   => (e.target.style.borderColor = '#e5e7eb')}
+          />
+        </div>
+      ))}
 
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-3 rounded-lg mb-4">
@@ -142,22 +132,9 @@ export default function ApproverForm({
       >
         {saving ? (
           <>
-            <svg
-              className="w-4 h-4 animate-spin flex-shrink-0"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                className="opacity-25"
-                cx="12" cy="12" r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              />
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8v8H4z"
-              />
+            <svg className="w-4 h-4 animate-spin flex-shrink-0" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
             </svg>
             Saving...
           </>
@@ -166,7 +143,7 @@ export default function ApproverForm({
             <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
             </svg>
-            Approve Evaluation
+            Approve All Evaluations
           </>
         )}
       </button>
