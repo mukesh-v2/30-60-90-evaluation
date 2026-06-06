@@ -45,26 +45,32 @@ export default function AttendanceTable({
 
   // Auto-calculate total when month values change
   const updateLeaves = (field: string, value: string) => {
-    setLeaves(p => {
-      const updated = { ...p, [field]: Number(value) || 0 }
-      if (field !== 'total' && field !== 'remark') {
-        updated.total = updated.month1 + updated.month2 + updated.month3
-      }
-      return updated
-    })
-    setSaved(false)
-  }
+  setLeaves(p => {
+    const updated = {
+      ...p,
+      [field]: field === 'remark' ? value : (Number(value) || 0),
+    }
+    if (field !== 'total' && field !== 'remark') {
+      updated.total = updated.month1 + updated.month2 + updated.month3
+    }
+    return updated
+  })
+  setSaved(false)
+}
 
   const updateLate = (field: string, value: string) => {
-    setLate(p => {
-      const updated = { ...p, [field]: Number(value) || 0 }
-      if (field !== 'total' && field !== 'remark') {
-        updated.total = updated.month1 + updated.month2 + updated.month3
-      }
-      return updated
-    })
-    setSaved(false)
-  }
+  setLate(p => {
+    const updated = {
+      ...p,
+      [field]: field === 'remark' ? value : (Number(value) || 0),
+    }
+    if (field !== 'total' && field !== 'remark') {
+      updated.total = updated.month1 + updated.month2 + updated.month3
+    }
+    return updated
+  })
+  setSaved(false)
+}
 
   const handleSave = async () => {
     setSaving(true); setError('')
