@@ -430,15 +430,47 @@ export default function ManualReminderPanel({
                     {/* Approvers Section */}
                     {evaluator.approvers?.length > 0 && (
                       <div className="border-t border-gray-100 pt-2.5 mt-1 space-y-2">
-                    
+                        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Approver Reminders</p>
 
                         {evaluator.approvers.map((ap, apIdx) => {
                           const apKey             = `approver-${evaluator.email}-${period}-${ap.email}`
                           const isApproverSending = sendingApprover === apKey
                           const apFb              = approverFeedback[apKey]
+                          const hasApproved       = evaluation?.approvals?.some(a => a.approverEmail === ap.email)
 
                           return (
                             <div key={apIdx} className="space-y-1">
+
+                              {/* Approver identity */}
+                              <div className="flex items-center gap-1.5">
+                                <div className="w-4 h-4 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-gray-500 shrink-0">
+                                  {ap.name.charAt(0).toUpperCase()}
+                                </div>
+                                <p className="text-xs text-gray-600 font-medium truncate">{ap.name}</p>
+                              </div>
+
+                              {/* Send approver reminder button */}
+                              {!readOnly && !hasApproved && (
+                                <button
+                                  onClick={() => handleSendApproverReminder(evaluator, period, ap)}
+                                  disabled={!isSubmitted || isApproverSending}
+                                  title={!isSubmitted ? 'Evaluation must be submitted first' : `Send approval reminder to ${ap.name}`}
+                                  className="w-full py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 disabled:cursor-not-allowed"
+                                  style={
+                                    !isSubmitted
+                                      ? { backgroundColor: '#f3f4f6', color: '#9ca3af' }
+                                      : isApproverSending
+                                      ? { backgroundColor: '#e5e7eb', color: '#9ca3af' }
+                                      : { backgroundColor: '#f59e0b', color: '#fff' }
+                                  }
+                                >
+                                  {isApproverSending ? (
+                                    <><IconSpinner className="w-3 h-3" /> Sending...</>
+                                  ) : (
+                                    <><IconMail className="w-3 h-3" /> Send Approval Reminder</>
+                                  )}
+                                </button>
+                              )}
 
                               {/* Approver feedback */}
                               {apFb && (
