@@ -89,7 +89,7 @@ export async function PATCH(
   'name',  'employeeEmail','employeeCode', 'department', 'joiningDate',
   'trainerName', 'leavesAvailed', 'lateMarks',
   'evalDate30', 'evalDate60', 'evalDate90', 'evaluators',
-  'designation', 'sectionIncharge', 'experience', 'buddy',
+  'designation', 'sectionIncharge', 'experience', 'buddy', 'buddyContact',
   'hrDecision', 'hrRemarks',
   'exited', 'exitDate',
 ]

@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { DEPARTMENTS } from '@/lib/utils/constants'
 import { addDays, format, parseISO } from 'date-fns'
+import { buildWhatsAppUrl, buildWhatsAppMessage } from '@/lib/whatsapp'
 
 interface ApproverInput {
   name:  string
@@ -41,8 +42,10 @@ export default function EmployeeForm() {
   joiningDate:     '',
   trainerName:     '',
   buddy:           '',
+  buddyContact:    '',
   experience:      '',
 })
+  const [waUrl, setWaUrl] = useState<string | null>(null)
 
  const [leaves, setLeaves] = useState({ month1: 0, month2: 0, month3: 0, total: 0, remark: '' })
  const [late,   setLate]   = useState({ month1: 0, month2: 0, month3: 0, total: 0, remark: '' })
@@ -162,6 +165,8 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
 
     if (!res.ok) {
       setError(data.error || 'Something went wrong')
+    } else if (form.buddyContact && form.buddy) {
+      setWaUrl(buildWhatsAppUrl(form.buddyContact, form.buddy, form.name, form.joiningDate))
     } else {
       router.push('/employees')
       router.refresh()
@@ -188,6 +193,7 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
   }
 
   return (
+    <>
     <form onSubmit={handleSubmit} className="space-y-6">
 
       {/* ── Employee Details ── */}
@@ -262,6 +268,17 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
       <input className="form-input" value={form.buddy}
         onChange={e => update('buddy', e.target.value)}
         placeholder="Buddy Name (optional)" />
+    </div>
+
+    <div>
+      <label className="form-label">Buddy Contact (WhatsApp)</label>
+      <input
+        type="tel"
+        className="form-input"
+        value={form.buddyContact}
+        onChange={e => update('buddyContact', e.target.value)}
+        placeholder="e.g. 919876543210 (with country code)"
+      />
     </div>
 
     <div className="md:col-span-2">
@@ -534,5 +551,53 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
         </button>
       </div>
     </form>
+
+    {/* WhatsApp confirmation modal */}
+    {waUrl && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm px-4">
+        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center shrink-0">
+              <img src="https://img.icons8.com/color/48/whatsapp--v1.png" alt="WhatsApp" className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-gray-900">Send WhatsApp Message to Buddy?</h3>
+              <p className="text-sm text-gray-500">
+                Notify <strong>{form.buddy}</strong> that they have been assigned as buddy for <strong>{form.name}</strong>.
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs text-gray-600 leading-relaxed mb-5 max-h-40 overflow-y-auto whitespace-pre-wrap">
+            {buildWhatsAppMessage(form.buddy, form.name, form.joiningDate)}
+          </div>
+
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                window.open(waUrl, '_blank')
+                router.push('/employees')
+                router.refresh()
+              }}
+              className="flex-1 py-2.5 rounded-xl bg-green-500 hover:bg-green-600 text-white font-semibold text-sm transition flex items-center justify-center gap-2"
+            >
+              Open WhatsApp
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                router.push('/employees')
+                router.refresh()
+              }}
+              className="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 font-semibold text-sm transition"
+            >
+              Skip
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   )
 }

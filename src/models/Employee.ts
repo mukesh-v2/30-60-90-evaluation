@@ -42,6 +42,7 @@ export interface IEmployeeDoc extends Document {
   sectionIncharge: string     // ← NEW
   experience:      string     // ← NEW
   buddy:           string     // ← NEW
+  buddyContact:    string
   employeeEmail: string     // ← NEW
   evaluators:      IEvaluatorDoc[]
   leavesAvailed: IMonthlyEntry
@@ -90,6 +91,7 @@ const EmployeeSchema = new Schema<IEmployeeDoc>(
     sectionIncharge: { type: String, trim: true, default: '' },   // ← NEW
     experience:      { type: String, trim: true, default: '' },   // ← NEW (e.g. "2 years 3 months")
     buddy:           { type: String, trim: true, default: '' },   // ← NEW
+    buddyContact:    { type: String, trim: true, default: '' },
     employeeEmail: { type: String, trim: true, lowercase: true, default: '' }, // ← ADD
 
     evaluators: {

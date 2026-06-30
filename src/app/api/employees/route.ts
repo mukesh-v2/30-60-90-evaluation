@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json()
     const {
       employeeCode, name, employeeEmail, department, joiningDate,  // ← add employeeEmail
-      trainerName, evaluators, designation, sectionIncharge, experience, buddy,
+      trainerName, evaluators, designation, sectionIncharge, experience, buddy, buddyContact,
       evalDate30, evalDate60, evalDate90,
       leavesAvailed, lateMarks, 
     } = body
@@ -60,7 +60,7 @@ const approverName = sectionIncharge?.trim() || 'Your Section Incharge'
   employeeCode, name,   employeeEmail,   
   department,
   joiningDate: new Date(joiningDate),
-  trainerName, designation, sectionIncharge, experience, buddy,
+  trainerName, designation, sectionIncharge, experience, buddy, buddyContact,
   evaluators: evaluatorsWithTokens,
   leavesAvailed: leavesAvailed ?? defaultMonthly,
   lateMarks:     lateMarks     ?? defaultMonthly,

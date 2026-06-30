@@ -13,6 +13,7 @@ import ExitEmployeeButton from '@/components/employees/ExitEmployeeButton'
 import AttendanceTable from '@/components/employees/AttendanceTable'
 import HRDecisionPanel from '@/components/employees/HRDecisionPanel'
 import PDFDownloadButton from '@/components/employees/PDFDownloadButton'
+import { buildWhatsAppUrl } from '@/lib/whatsapp'
 
 export default async function EmployeeDetailPage({
   params,searchParams,
@@ -55,6 +56,17 @@ export default async function EmployeeDetailPage({
       exitDate={emp.exitDate ?? null}
     />
     <PDFDownloadButton employeeId={employeeId} employeeName={emp.name} />
+    {emp.buddyContact && emp.buddy && (
+      <a
+        href={buildWhatsAppUrl(emp.buddyContact, emp.buddy, emp.name, emp.joiningDate)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="btn-secondary flex items-center gap-1.5"
+      >
+        <img src="https://img.icons8.com/color/48/whatsapp--v1.png" alt="WhatsApp" className="w-5 h-5" />
+        Buddy
+      </a>
+    )}
     <Link href="/employees" className="btn-secondary">← Back</Link>
     <Link href={`/employees/${employeeId}/edit`} className="btn-secondary">Edit</Link>
   </div>
