@@ -83,6 +83,7 @@ export default function EditEmployeeForm({ employee }: { employee: any }) {
   joiningDate:     joiningDateInput,
   trainerName:     employee.trainerName     ?? '',
   buddy:           employee.buddy           ?? '',   // ← NEW
+  buddyContact:    employee.buddyContact    ?? '',
   experience:      employee.experience      ?? '',   // ← NEW
   leavesAvailed:   employee.leavesAvailed?.toString() ?? '0',
   lateMarks:       employee.lateMarks?.toString()     ?? '0',
@@ -177,6 +178,7 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
   joiningDate:     form.joiningDate,
   trainerName:     form.trainerName,
   buddy:           form.buddy,
+  buddyContact:    form.buddyContact,
   experience:      form.experience,
   evalDate30,
   evalDate60,
@@ -298,6 +300,17 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
       <input className="form-input" value={form.buddy}
         onChange={e => update('buddy', e.target.value)}
         placeholder="Buddy Name (optional)" />
+    </div>
+
+    <div>
+      <label className="form-label">Buddy Contact (WhatsApp)</label>
+      <input
+        type="tel"
+        className="form-input"
+        value={form.buddyContact}
+        onChange={e => update('buddyContact', e.target.value)}
+        placeholder="e.g. 919876543210 (with country code)"
+      />
     </div>
 
     <div className="md:col-span-2">
