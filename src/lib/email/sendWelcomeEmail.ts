@@ -9,6 +9,7 @@ interface WelcomeEmailPayload {
   designation: string
   joiningDate: string | Date
   evaluatorName: string
+  evaluatorEmails: string[]
   approverName: string
 }
 
@@ -144,6 +145,7 @@ export async function sendWelcomeEmail(payload: WelcomeEmailPayload) {
   await transporter.sendMail({
     from: `"eSTEP – Envirocare Labs" <${process.env.SMTP_USER}>`,
     to: payload.employeeEmail,
+    cc: payload.evaluatorEmails.length > 0 ? payload.evaluatorEmails.join(', ') : undefined,
     subject: 'Welcome to eSTEP: Your 30-60-90 Growth Journey',
     html,
   })

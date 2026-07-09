@@ -93,6 +93,7 @@ const approverName = sectionIncharge?.trim() || 'Your Section Incharge'
         designation: designation ?? '',
         joiningDate,
         evaluatorName,
+        evaluatorEmails: evaluatorsWithTokens.map(ev => ev.email),
         approverName,
       }).catch(err => console.error('[Welcome Email] Failed to send:', err))
     }
