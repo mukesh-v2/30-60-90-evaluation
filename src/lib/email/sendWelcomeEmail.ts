@@ -142,10 +142,12 @@ export async function sendWelcomeEmail(payload: WelcomeEmailPayload) {
 </html>
 `
 
+  const ccList = [...payload.evaluatorEmails, ...(CC_ADDRESS ? [CC_ADDRESS] : [])]
+
   await transporter.sendMail({
     from: `"eSTEP – Envirocare Labs" <${process.env.SMTP_USER}>`,
     to: payload.employeeEmail,
-    cc: payload.evaluatorEmails.length > 0 ? payload.evaluatorEmails.join(', ') : undefined,
+    cc: ccList.length > 0 ? ccList.join(', ') : undefined,
     subject: 'Welcome to eSTEP: Your 30-60-90 Growth Journey',
     html,
   })
