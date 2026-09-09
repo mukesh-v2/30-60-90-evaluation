@@ -1,6 +1,10 @@
 'use client'
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
+import { PERIOD_180_PARAMS } from '@/lib/utils/period180Params'
+import { GUARDRAIL_180_FIELDS, GUARDRAIL_180_EVIDENCE_NOTE, type GuardrailKey180 } from '@/lib/utils/guardrail180'
+import PlatformIntroBanner from '@/components/shared/PlatformIntroBanner'
+import RatingScale, { RatingLegend } from '@/components/evaluations/RatingScale'
 
 type Rating30_60 = 'below_average' | 'needs_improvement' | 'meets_expectation' | 'exceeds_expectation'
 type Rating90    = 'BA' | 'ME' | 'BE' | 'EE'
@@ -53,53 +57,75 @@ const PERIOD_90_PARAMS: { parameter: string; whatEvaluated: string; purpose: str
   },
 ]
 
-const RATINGS_30_60: { value: Rating30_60; label: string; color: string }[] = [
-  { value: 'below_average',       label: 'Below Average (Score = 1)',       color: 'red'    },
-  { value: 'needs_improvement',   label: 'Needs Improvement (Score = 2)',   color: 'orange' },
-  { value: 'meets_expectation',   label: 'Meets Expectation (Score = 3)',   color: 'blue'   },
-  { value: 'exceeds_expectation', label: 'Exceeds Expectation (Score = 4)', color: 'green'  },
+const RATINGS_30_60: { value: Rating30_60; label: string; color: string; score: number }[] = [
+  { value: 'below_average',       label: 'Below Average',       color: 'red',    score: 1 },
+  { value: 'needs_improvement',   label: 'Needs Improvement',   color: 'orange', score: 2 },
+  { value: 'meets_expectation',   label: 'Meets Expectation',   color: 'blue',   score: 3 },
+  { value: 'exceeds_expectation', label: 'Exceeds Expectation', color: 'green',  score: 4 },
 ]
 
-const RATINGS_90: { value: Rating90; label: string; color: string }[] = [
-  { value: 'BA', label: 'Below Average (Score = 1)',        color: 'red'    },
-  { value: 'BE', label: 'Below Expectation (Score = 2)',    color: 'orange' },
-  { value: 'ME', label: 'Meets Expectation (Score = 3)',    color: 'blue'   },
-  { value: 'EE', label: 'Exceeds Expectation (Score = 4)', color: 'green'  },
+const RATINGS_90: { value: Rating90; label: string; color: string; score: number }[] = [
+  { value: 'BA', label: 'Below Average',       color: 'red',    score: 1 },
+  { value: 'BE', label: 'Below Expectation',   color: 'orange', score: 2 },
+  { value: 'ME', label: 'Meets Expectation',   color: 'blue',   score: 3 },
+  { value: 'EE', label: 'Exceeds Expectation', color: 'green',  score: 4 },
 ]
+
+interface GuardrailItemState {
+  status: 'tick' | 'cross' | ''
+  justification: string
+}
+
+type Guardrail180 = Record<GuardrailKey180, GuardrailItemState>
+
+const emptyGuardrail180 = (): Guardrail180 => ({
+  integrity:        { status: '', justification: '' },
+  safety:           { status: '', justification: '' },
+  compliance:       { status: '', justification: '' },
+  workplaceConduct: { status: '', justification: '' },
+})
 
 function fmt(d: string | Date): string {
   return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-const ratingBg: Record<string, string> = {
-  red:    'bg-red-600    border-red-600    text-white',
-  orange: 'bg-orange-500 border-orange-500 text-white',
-  blue:   'bg-blue-600   border-blue-600   text-white',
-  green:  'bg-green-600  border-green-600  text-white',
-}
-
-const ratingOutline: Record<string, string> = {
-  red:    'border-red-200    text-red-500    hover:bg-red-50',
-  orange: 'border-orange-200 text-orange-500 hover:bg-orange-50',
-  blue:   'border-blue-200   text-blue-500   hover:bg-blue-50',
-  green:  'border-green-200  text-green-500  hover:bg-green-50',
-}
-
 // Brand colors per period
 const PERIOD_STYLE: Record<number, { bg: string; label: string }> = {
-  30: { bg: '#2b57a5', label: 'One Month'   },
-  60: { bg: '#1e3f7a', label: 'Second Month' },
-  90: { bg: '#60ae56', label: 'Third Month'  },
+  30:  { bg: '#2b57a5', label: 'One Month'    },
+  60:  { bg: '#1e3f7a', label: 'Second Month' },
+  90:  { bg: '#60ae56', label: 'Third Month'  },
+  180: { bg: '#0f766e', label: 'Six Month'    },
 }
 
 export default function EvaluationFormWrapper({ token }: { token: string }) {
   const [loading,    setLoading]    = useState(true)
   const [employee,   setEmployee]   = useState<Employee | null>(null)
-  const [period,     setPeriod]     = useState<30 | 60 | 90>(30)
+  const [period,     setPeriod]     = useState<30 | 60 | 90 | 180>(30)
   const [error,      setError]      = useState('')
   const [submitted,  setSubmitted]  = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [scores,     setScores]     = useState<Record<string, { rating: string; remark: string }>>({})
+
+  // 180-day only
+  const [guardrail180, setGuardrail180] = useState<Guardrail180>(emptyGuardrail180())
+  const setGuardrailStatus = (key: GuardrailKey180, status: 'tick' | 'cross') =>
+    setGuardrail180(p => ({ ...p, [key]: { status, justification: status === 'tick' ? '' : p[key].justification } }))
+  const setGuardrailJustification = (key: GuardrailKey180, justification: string) =>
+    setGuardrail180(p => ({ ...p, [key]: { ...p[key], justification } }))
+  const [developmentNotes180, setDevelopmentNotes180] = useState({
+    keyStrengths: '', developmentAreas: '', supportTraining: '',
+  })
+  const [writtenTestScore,    setWrittenTestScore]    = useState('')
+  const [writtenTestMaxScore, setWrittenTestMaxScore] = useState('')
+  const [writtenTestFile,     setWrittenTestFile]     = useState<File | null>(null)
+  const [writtenTestFileError, setWrittenTestFileError] = useState('')
+
+  const writtenTestPercentage = (() => {
+    const score = Number(writtenTestScore)
+    const max   = Number(writtenTestMaxScore)
+    if (!writtenTestScore || !writtenTestMaxScore || max <= 0) return null
+    return (score / max) * 100
+  })()
 
   useEffect(() => {
     fetch(`/api/evaluations/${token}`)
@@ -124,13 +150,31 @@ export default function EvaluationFormWrapper({ token }: { token: string }) {
     e.preventDefault()
     const params = period === 90
       ? PERIOD_90_PARAMS.map(p => p.parameter)
+      : period === 180 ? PERIOD_180_PARAMS.map(p => p.parameter)
       : period === 60 ? PERIOD_60_PARAMS : PERIOD_30_PARAMS
 
     const missing = params.filter(p => !scores[p]?.rating)
     if (missing.length > 0) { setError('Please rate all parameters before submitting.'); return }
-    
+
     const missingRemarks = params.filter(p => !scores[p]?.remark?.trim())
     if (missingRemarks.length > 0) { setError('Please add remarks for all parameters before submitting.'); return }
+
+    if (period === 180 && writtenTestScore && (!writtenTestMaxScore || Number(writtenTestMaxScore) <= 0)) {
+      setError('Please enter the maximum score for the written test.'); return
+    }
+
+    if (period === 180) {
+      const unmarked = GUARDRAIL_180_FIELDS.filter(f => !guardrail180[f.key].status)
+      if (unmarked.length > 0) {
+        setError('Please mark every guardrail parameter with a tick or a cross before submitting.'); return
+      }
+      const missingJustification = GUARDRAIL_180_FIELDS.filter(
+        f => guardrail180[f.key].status === 'cross' && !guardrail180[f.key].justification.trim()
+      )
+      if (missingJustification.length > 0) {
+        setError('Please add a written justification for every guardrail parameter marked with a cross.'); return
+      }
+    }
 
     setSubmitting(true); setError('')
 
@@ -140,11 +184,24 @@ export default function EvaluationFormWrapper({ token }: { token: string }) {
       remark:    scores[p]?.remark ?? '',
     }))
 
-    const res = await fetch(`/api/evaluations/${token}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ scores: scorePayload }),
-    })
+    let res: Response
+    if (period === 180) {
+      const formData = new FormData()
+      formData.append('scores', JSON.stringify(scorePayload))
+      formData.append('guardrail180', JSON.stringify(guardrail180))
+      formData.append('developmentNotes180', JSON.stringify(developmentNotes180))
+      if (writtenTestScore)    formData.append('writtenTestScore', writtenTestScore)
+      if (writtenTestMaxScore) formData.append('writtenTestMaxScore', writtenTestMaxScore)
+      if (writtenTestFile)     formData.append('writtenTestFile', writtenTestFile)
+
+      res = await fetch(`/api/evaluations/${token}`, { method: 'POST', body: formData })
+    } else {
+      res = await fetch(`/api/evaluations/${token}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scores: scorePayload }),
+      })
+    }
 
     if (res.ok) setSubmitted(true)
     else { const d = await res.json(); setError(d.error || 'Submission failed') }
@@ -180,9 +237,9 @@ export default function EvaluationFormWrapper({ token }: { token: string }) {
         <Image
           src="/envirocare-logo.png"
           alt="Envirocare Labs"
-          width={150}
-          height={150}
-          className="rounded-full object-contain mb-3"
+          width={203}
+          height={56}
+          className="object-contain mb-3"
         />
         <p className="text-2xl font-bold">
           <span style={{ color: '#60ae56' }}>e</span>
@@ -226,9 +283,9 @@ export default function EvaluationFormWrapper({ token }: { token: string }) {
         <Image
           src="/envirocare-logo.png"
           alt="Envirocare Labs"
-          width={175}
-          height={175}
-          className="rounded-full object-contain"
+          width={217}
+          height={60}
+          className="object-contain"
           priority
         />
         <div>
@@ -239,6 +296,8 @@ export default function EvaluationFormWrapper({ token }: { token: string }) {
           <p className="text-xs text-gray-400">Structured Tracking &amp; Evaluation Platform</p>
         </div>
       </div>
+
+      <PlatformIntroBanner />
 
       {/* ── Period Header ── */}
       <div className="text-white rounded-2xl px-6 py-5" style={{ backgroundColor: headerBg }}>
@@ -260,7 +319,7 @@ export default function EvaluationFormWrapper({ token }: { token: string }) {
         </div>
       </div>
 
-      {/* ── 30/60-Day Table ── */}
+      {/* ── 30/60-Day Parameters ── */}
       {(period === 30 || period === 60) && (() => {
         const params  = period === 30 ? PERIOD_30_PARAMS : PERIOD_60_PARAMS
         const ratings = RATINGS_30_60
@@ -271,150 +330,249 @@ export default function EvaluationFormWrapper({ token }: { token: string }) {
                 {periodTitle} Evaluation &nbsp;|&nbsp; Date: {fmt(new Date())}
               </p>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-gray-100 bg-gray-50">
-                    <th className="text-left px-5 py-3 font-semibold text-gray-600 w-48">Parameters</th>
-                    {ratings.map(r => (
-                      <th key={r.value} className="text-center px-4 py-3 font-semibold text-gray-600">
-                        {r.label}
-                      </th>
-                    ))}
-                    <th className="text-left px-4 py-3 font-semibold text-gray-600">Remarks</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {params.map((param, i) => (
-                    <tr key={param} className={`border-b border-gray-50 ${i % 2 !== 0 ? 'bg-gray-50/50' : ''}`}>
-                      <td className="px-5 py-4 font-medium text-gray-800 leading-snug">{param}</td>
-                      {ratings.map(r => {
-                        const selected = scores[param]?.rating === r.value
-                        return (
-                          <td key={r.value} className="px-4 py-4 text-center">
-                            <button
-                              type="button"
-                              onClick={() => setRating(param, r.value)}
-                              className={`w-9 h-9 rounded-full border-2 font-bold text-xs transition-all ${
-                                selected ? ratingBg[r.color] : ratingOutline[r.color]
-                              }`}
-                              title={r.label}
-                            >
-                              {selected ? (
-                                <svg className="w-4 h-4 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                </svg>
-                              ) : ''}
-                            </button>
-                          </td>
-                        )
-                      })}
-                      <td className="px-4 py-4">
-                        <textarea
-  placeholder="Add remark... (required)"
-  value={scores[param]?.remark ?? ''}
-  onChange={e => setRemark(param, e.target.value)}
-  rows={2}
-  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 resize-none"
-  style={{ '--tw-ring-color': '#2b57a5', minWidth: '180px' } as React.CSSProperties}
-/>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="flex flex-wrap gap-4 px-5 py-3 border-t border-gray-100 bg-gray-50">
-              {ratings.map(r => (
-                <span key={r.value} className="flex items-center gap-1.5 text-xs text-gray-500">
-                  <span className={`w-3 h-3 rounded-full ${
-                    r.color === 'red' ? 'bg-red-500' :
-                    r.color === 'orange' ? 'bg-orange-500' :
-                    r.color === 'blue' ? 'bg-blue-600' : 'bg-green-600'
-                  }`} />
-                  {r.label}
-                </span>
+            <div className="divide-y divide-gray-100">
+              {params.map(param => (
+                <div key={param} className="p-5">
+                  <p className="font-semibold text-gray-800 mb-3">{param}</p>
+                  <div className="mb-3">
+                    <RatingScale
+                      options={ratings}
+                      value={scores[param]?.rating ?? ''}
+                      onChange={v => setRating(param, v)}
+                    />
+                  </div>
+                  <textarea
+                    placeholder="Add remark... (required)"
+                    value={scores[param]?.remark ?? ''}
+                    onChange={e => setRemark(param, e.target.value)}
+                    rows={2}
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 resize-none"
+                    style={{ '--tw-ring-color': '#2b57a5' } as React.CSSProperties}
+                  />
+                </div>
               ))}
             </div>
+            <RatingLegend options={ratings} />
           </div>
         )
       })()}
 
-      {/* ── 90-Day Table ── */}
+      {/* ── 90-Day Parameters ── */}
       {period === 90 && (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
           <div className="text-white px-6 py-3" style={{ backgroundColor: headerBg }}>
             <p className="font-semibold text-sm">
-              Third Month Evaluation &nbsp;|&nbsp; Date: {fmt(new Date())}
+              {periodTitle} Evaluation &nbsp;|&nbsp; Date: {fmt(new Date())}
             </p>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-100 bg-gray-50">
-                  <th className="text-left px-5 py-3 font-semibold text-gray-600 w-44">Parameter</th>
-                  <th className="text-left px-4 py-3 font-semibold text-gray-600 w-56">What is Evaluated</th>
-                  <th className="text-left px-4 py-3 font-semibold text-gray-600 w-56">Purpose</th>
-                  <th className="text-center px-4 py-3 font-semibold text-gray-600 w-64">
-                    Rating
-                    <div className="font-normal text-xs text-gray-400 mt-0.5">BA &middot; BE &middot; ME &middot; EE</div>
-                  </th>
-                  <th className="text-left px-4 py-3 font-semibold text-gray-600">Remarks</th>
-                </tr>
-              </thead>
-              <tbody>
-                {PERIOD_90_PARAMS.map((row, i) => (
-                  <tr key={row.parameter} className={`border-b border-gray-50 ${i % 2 !== 0 ? 'bg-gray-50/50' : ''}`}>
-                    <td className="px-5 py-4 font-semibold text-gray-800 leading-snug">{row.parameter}</td>
-                    <td className="px-4 py-4 text-gray-600 text-xs leading-relaxed">{row.whatEvaluated}</td>
-                    <td className="px-4 py-4 text-gray-600 text-xs leading-relaxed">{row.purpose}</td>
-                    <td className="px-4 py-4">
-                      <div className="flex gap-2 justify-center flex-wrap">
-                        {RATINGS_90.map(r => {
-                          const selected = scores[row.parameter]?.rating === r.value
-                          return (
-                            <button
-                              key={r.value}
-                              type="button"
-                              onClick={() => setRating(row.parameter, r.value)}
-                              className={`px-3 py-1.5 rounded-lg border-2 text-xs font-bold transition-all ${
-                                selected ? ratingBg[r.color] : ratingOutline[r.color]
-                              }`}
-                            >
-                              {r.value}
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </td>
-                    <td className="px-4 py-4">
-                      <textarea
-  placeholder="Add remark... (required)"
-  value={scores[row.parameter]?.remark ?? ''}
-  onChange={e => setRemark(row.parameter, e.target.value)}
-  rows={2}
-  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-green-500 resize-none"
-  style={{ minWidth: '180px' }}
-/>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="flex flex-wrap gap-4 px-5 py-3 border-t border-gray-100 bg-gray-50">
-            {RATINGS_90.map(r => (
-              <span key={r.value} className="flex items-center gap-1.5 text-xs text-gray-500">
-                <span className={`w-3 h-3 rounded-full ${
-                  r.color === 'red' ? 'bg-red-500' :
-                  r.color === 'orange' ? 'bg-orange-500' :
-                  r.color === 'blue' ? 'bg-blue-600' : 'bg-green-600'
-                }`} />
-                <strong>{r.value}</strong> &mdash; {r.label}
-              </span>
+          <div className="divide-y divide-gray-100">
+            {PERIOD_90_PARAMS.map(row => (
+              <div key={row.parameter} className="p-5">
+                <p className="font-semibold text-gray-800">{row.parameter}</p>
+                <p className="text-xs text-gray-500 mt-0.5"><span className="font-medium">What is evaluated:</span> {row.whatEvaluated}</p>
+                <p className="text-xs text-gray-500 mb-3"><span className="font-medium">Purpose:</span> {row.purpose}</p>
+                <div className="mb-3">
+                  <RatingScale
+                    options={RATINGS_90}
+                    value={scores[row.parameter]?.rating ?? ''}
+                    onChange={v => setRating(row.parameter, v)}
+                  />
+                </div>
+                <textarea
+                  placeholder="Add remark... (required)"
+                  value={scores[row.parameter]?.remark ?? ''}
+                  onChange={e => setRemark(row.parameter, e.target.value)}
+                  rows={2}
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-green-500 resize-none"
+                />
+              </div>
             ))}
           </div>
+          <RatingLegend options={RATINGS_90} />
         </div>
+      )}
+
+      {/* ── 180-Day (6-Month) Parameters ── */}
+      {period === 180 && (
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+          <div className="text-white px-6 py-3" style={{ backgroundColor: headerBg }}>
+            <p className="font-semibold text-sm">
+              {periodTitle} Evaluation &nbsp;|&nbsp; Date: {fmt(new Date())}
+            </p>
+          </div>
+          <div className="divide-y divide-gray-100">
+            {PERIOD_180_PARAMS.map(row => (
+              <div key={row.parameter} className="p-5">
+                <p className="font-semibold text-gray-800">{row.parameter}</p>
+                <p className="text-xs text-gray-500 mt-0.5 mb-3 leading-relaxed">{row.meaning}</p>
+                <div className="mb-3">
+                  <RatingScale
+                    options={RATINGS_30_60}
+                    value={scores[row.parameter]?.rating ?? ''}
+                    onChange={v => setRating(row.parameter, v)}
+                  />
+                </div>
+                <textarea
+                  placeholder="Add remark... (required)"
+                  value={scores[row.parameter]?.remark ?? ''}
+                  onChange={e => setRemark(row.parameter, e.target.value)}
+                  rows={2}
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 resize-none"
+                />
+              </div>
+            ))}
+          </div>
+          <RatingLegend options={RATINGS_30_60} />
+        </div>
+      )}
+
+      {period === 180 && (
+        <>
+            {/* ── Written Test ── */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+              <h2 className="font-semibold text-gray-900 mb-4">Written Test</h2>
+
+              <div className="mb-4">
+                <label className="text-xs text-gray-500 mb-1 block">Upload Written Test (PDF only)</label>
+                <label
+                  htmlFor="written-test-file"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white cursor-pointer transition hover:opacity-90"
+                  style={{ backgroundColor: '#0f766e' }}
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 16V4m0 0L8 8m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+                  </svg>
+                  {writtenTestFile ? 'Change File' : 'Attach File'}
+                </label>
+                <input
+                  id="written-test-file"
+                  type="file"
+                  accept="application/pdf"
+                  onChange={e => {
+                    const file = e.target.files?.[0] ?? null
+                    if (file && file.type !== 'application/pdf') {
+                      setWrittenTestFileError('Only PDF files are allowed.')
+                      setWrittenTestFile(null)
+                      e.target.value = ''
+                      return
+                    }
+                    setWrittenTestFileError('')
+                    setWrittenTestFile(file)
+                  }}
+                  className="hidden"
+                />
+                {writtenTestFile && (
+                  <p className="text-xs text-gray-500 mt-2 truncate">📎 {writtenTestFile.name}</p>
+                )}
+                {writtenTestFileError && (
+                  <p className="text-xs text-red-600 mt-2">{writtenTestFileError}</p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="text-xs text-gray-500 mb-1 block">Score Obtained</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={writtenTestScore}
+                    onChange={e => setWrittenTestScore(e.target.value)}
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-teal-500"
+                    placeholder="e.g. 18"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-gray-500 mb-1 block">Maximum Score</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={writtenTestMaxScore}
+                    onChange={e => setWrittenTestMaxScore(e.target.value)}
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-teal-500"
+                    placeholder="e.g. 25"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-gray-500 mb-1 block">Percentage Score</label>
+                  <div className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-gray-50 text-gray-700 font-semibold">
+                    {writtenTestPercentage !== null ? `${writtenTestPercentage.toFixed(2)}%` : '—'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* ── Guardrail Check ── */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+              <h2 className="font-semibold text-gray-900 mb-1">Guardrail Check</h2>
+              <p className="text-xs text-gray-500 mb-4 leading-relaxed italic">{GUARDRAIL_180_EVIDENCE_NOTE}</p>
+              <div className="divide-y divide-gray-100">
+                {GUARDRAIL_180_FIELDS.map(({ key, label, meaning }) => {
+                  const item = guardrail180[key]
+                  return (
+                    <div key={key} className="py-4 first:pt-0 last:pb-0">
+                      <p className="font-medium text-gray-800 text-sm">{label}</p>
+                      <p className="text-xs text-gray-500 mt-0.5 mb-3">{meaning}</p>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setGuardrailStatus(key, 'tick')}
+                          className={`w-10 h-10 rounded-lg border-2 flex items-center justify-center text-lg font-bold transition-all ${
+                            item.status === 'tick'
+                              ? 'bg-green-600 border-green-600 text-white'
+                              : 'border-green-200 text-green-500 hover:bg-green-50'
+                          }`}
+                          title="Tick — meets this guardrail"
+                        >
+                          ✓
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setGuardrailStatus(key, 'cross')}
+                          className={`w-10 h-10 rounded-lg border-2 flex items-center justify-center text-lg font-bold transition-all ${
+                            item.status === 'cross'
+                              ? 'bg-red-600 border-red-600 text-white'
+                              : 'border-red-200 text-red-500 hover:bg-red-50'
+                          }`}
+                          title="Cross — fails this guardrail"
+                        >
+                          ✗
+                        </button>
+                      </div>
+                      {item.status === 'cross' && (
+                        <textarea
+                          value={item.justification}
+                          onChange={e => setGuardrailJustification(key, e.target.value)}
+                          placeholder="Written justification... (required)"
+                          rows={2}
+                          className="w-full mt-3 border border-red-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-400 resize-none"
+                        />
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* ── Growth and Support ── */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-4">
+              <h2 className="font-semibold text-gray-900">Growth and Support</h2>
+              {[
+                { key: 'keyStrengths' as const,     label: 'Key strengths' },
+                { key: 'developmentAreas' as const, label: 'Development areas' },
+                { key: 'supportTraining' as const,  label: 'Support / training' },
+              ].map(({ key, label }) => (
+                <div key={key}>
+                  <label className="text-xs text-gray-500 mb-1 block">{label}</label>
+                  <textarea
+                    value={developmentNotes180[key]}
+                    onChange={e => setDevelopmentNotes180(p => ({ ...p, [key]: e.target.value }))}
+                    rows={2}
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-teal-500 resize-none"
+                  />
+                </div>
+              ))}
+            </div>
+        </>
       )}
 
       {/* ── Error ── */}

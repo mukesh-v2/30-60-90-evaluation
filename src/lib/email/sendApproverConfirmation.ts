@@ -1,15 +1,17 @@
-import { createTransporter, FROM_ADDRESS, CC_ADDRESS } from '@/lib/email/transporter'
+import { createTransporter, FROM_ADDRESS, CC_ADDRESS, LOGO_ATTACHMENT } from '@/lib/email/transporter'
 
 const PERIOD_LABEL: Record<number, string> = {
-  30: '30-Day (One Month)',
-  60: '60-Day (Second Month)',
-  90: '90-Day (Third Month)',
+  30:  '30-Day (One Month)',
+  60:  '60-Day (Second Month)',
+  90:  '90-Day (Third Month)',
+  180: '6-Month (180-Day)',
 }
 
 const PERIOD_COLOR: Record<number, { banner: string; accent: string; bg: string; border: string; label: string }> = {
-  30: { banner: 'linear-gradient(135deg,#1e40af 0%,#2b57a5 100%)', accent: '#2b57a5', bg: '#eff6ff', border: '#bfdbfe', label: '#1e40af' },
-  60: { banner: 'linear-gradient(135deg,#6b21a8 0%,#7c3aed 100%)', accent: '#7c3aed', bg: '#faf5ff', border: '#e9d5ff', label: '#6b21a8' },
-  90: { banner: 'linear-gradient(135deg,#14532d 0%,#059669 100%)', accent: '#059669', bg: '#f0fdf4', border: '#bbf7d0', label: '#14532d' },
+  30:  { banner: 'linear-gradient(135deg,#1e40af 0%,#2b57a5 100%)', accent: '#2b57a5', bg: '#eff6ff', border: '#bfdbfe', label: '#1e40af' },
+  60:  { banner: 'linear-gradient(135deg,#6b21a8 0%,#7c3aed 100%)', accent: '#7c3aed', bg: '#faf5ff', border: '#e9d5ff', label: '#6b21a8' },
+  90:  { banner: 'linear-gradient(135deg,#14532d 0%,#059669 100%)', accent: '#059669', bg: '#f0fdf4', border: '#bbf7d0', label: '#14532d' },
+  180: { banner: 'linear-gradient(135deg,#0f766e 0%,#14b8a6 100%)', accent: '#0f766e', bg: '#f0fdfa', border: '#99f6e4', label: '#0f766e' },
 }
 
 interface Payload {
@@ -18,7 +20,7 @@ interface Payload {
   employeeName:  string
   employeeCode:  string
   evaluatorName: string
-  period:        30 | 60 | 90
+  period:        30 | 60 | 90 | 180
   comments:      string
   approvedAt:    Date
 }
@@ -46,7 +48,7 @@ export async function sendApproverConfirmation(payload: Payload) {
   style="background:linear-gradient(135deg,#eef3fc 0%,#e8f5e6 100%);padding:32px 0;">
   <tr><td align="center" style="padding:0 16px;">
 
-    <img src="http://estep.envirocarelabs.com/envirocare-logo.png"
+    <img src="cid:envirocare-logo"
          alt="Envirocare Labs" width="300" height="80"/>
 
     <p style="margin:8px 0 4px;font-size:26px;font-weight:bold;letter-spacing:2px;line-height:1;">
@@ -173,5 +175,6 @@ export async function sendApproverConfirmation(payload: Payload) {
     cc:      CC_ADDRESS,
     subject: `Approval Confirmed — ${payload.employeeName} · ${PERIOD_LABEL[payload.period]}`,
     html,
+    attachments: [LOGO_ATTACHMENT],
   })
 }

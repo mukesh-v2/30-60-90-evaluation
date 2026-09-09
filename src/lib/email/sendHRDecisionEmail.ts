@@ -1,4 +1,4 @@
-import { createTransporter, CC_ADDRESS } from './transporter'
+import { createTransporter, CC_ADDRESS, LOGO_ATTACHMENT } from './transporter'
 import { getScore, computeAverage, averageLabel } from '@/lib/utils/scoreUtils'
 
 type Decision = 'continue_probation' | 'discontinue_services' | 'exceeds_expectations'
@@ -17,7 +17,7 @@ interface ApprovalEntry {
 }
 
 interface EvaluationSummary {
-  period:                       30 | 60 | 90
+  period:                       30 | 60 | 90 | 180
   evaluatorName:                string
   approvals?:                   ApprovalEntry[]   // ← replaces approverName + approverComments
   scores:                       Score[]
@@ -52,15 +52,17 @@ const RATING_LABELS_90: Record<string, string> = {
 }
 
 const PERIOD_LABEL: Record<number, string> = {
-  30: '30-Day (One Month)',
-  60: '60-Day (Second Month)',
-  90: '90-Day (Third Month)',
+  30:  '30-Day (One Month)',
+  60:  '60-Day (Second Month)',
+  90:  '90-Day (Third Month)',
+  180: '6-Month (180-Day)',
 }
 
 const PERIOD_HEADER_BG: Record<number, string> = {
-  30: '#1e40af',
-  60: '#7e22ce',
-  90: '#15803d',
+  30:  '#1e40af',
+  60:  '#7e22ce',
+  90:  '#15803d',
+  180: '#0f766e',
 }
 
 // ── HR Decision display config ───────────────────────────────────
@@ -344,7 +346,7 @@ export async function sendHRDecisionEmail(payload: Payload) {
   style="background:linear-gradient(135deg,#eef3fc 0%,#e8f5e6 100%);padding:32px 0;">
   <tr><td align="center" style="padding:0 16px;">
 
-    <img src="http://estep.envirocarelabs.com/envirocare-logo.png"
+    <img src="cid:envirocare-logo"
          alt="Envirocare Labs" width="300" height="80"/>
 
     <p style="margin:8px 0 4px;font-size:26px;font-weight:bold;letter-spacing:2px;line-height:1;">
@@ -438,5 +440,6 @@ export async function sendHRDecisionEmail(payload: Payload) {
     cc:      CC_ADDRESS,
     subject,
     html,
+    attachments: [LOGO_ATTACHMENT],
   })
 }

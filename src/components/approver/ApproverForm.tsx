@@ -5,7 +5,7 @@ import Image from 'next/image'
 
 interface EvalItem {
   id: string
-  period: 30 | 60 | 90
+  period: 30 | 60 | 90 | 180
 }
 
 interface Props {
@@ -16,10 +16,26 @@ interface Props {
 }
 
 const PERIOD_LABELS: Record<number, string> = {
-  30: 'One Month (30-Day)',
-  60: 'Two Month (60-Day)',
-  90: 'Three Month (90-Day)',
+  30:  'One Month (30-Day)',
+  60:  'Two Month (60-Day)',
+  90:  'Three Month (90-Day)',
+  180: 'Six Month (180-Day)',
 }
+
+type ApproverRecommendation180 =
+  | 'confirm_on_roll'
+  | 'extend'
+  | 'pip'
+  | 'discontinue'
+  | 'leaves_to_be_started'
+
+const RECOMMENDATION_180_OPTIONS: { value: ApproverRecommendation180; label: string }[] = [
+  { value: 'confirm_on_roll',      label: 'Confirm on roll' },
+  { value: 'leaves_to_be_started', label: 'Leaves to be Started' },
+  { value: 'extend',               label: 'Extend' },
+  { value: 'pip',                  label: 'PIP' },
+  { value: 'discontinue',          label: 'Discontinue' },
+]
 
 export default function ApproverForm({
   employeeId,
@@ -30,6 +46,14 @@ export default function ApproverForm({
   const [comments, setComments] = useState<Record<string, string>>(
     Object.fromEntries(evaluations.map(e => [e.id, '']))
   )
+  // 180-day only — the Approver's recommendation
+  const [recommendations, setRecommendations] = useState<Record<string, ApproverRecommendation180 | ''>>(
+    Object.fromEntries(evaluations.filter(e => e.period === 180).map(e => [e.id, '']))
+  )
+  // 180-day only — required when the recommendation is "Extend"
+  const [extensionReasons, setExtensionReasons] = useState<Record<string, string>>(
+    Object.fromEntries(evaluations.filter(e => e.period === 180).map(e => [e.id, '']))
+  )
   const [saving, setSaving]   = useState(false)
   const [done,   setDone]     = useState(false)
   const [error,  setError]    = useState('')
@@ -38,6 +62,18 @@ export default function ApproverForm({
     const missing = evaluations.filter(e => !comments[e.id]?.trim())
     if (missing.length > 0) {
       setError(`Please enter comments for: ${missing.map(e => `${e.period}-day evaluation`).join(', ')}`)
+      return
+    }
+    const missingRecommendation = evaluations.filter(e => e.period === 180 && !recommendations[e.id])
+    if (missingRecommendation.length > 0) {
+      setError('Please select a recommendation for the 6-month evaluation.')
+      return
+    }
+    const missingExtensionReason = evaluations.filter(
+      e => e.period === 180 && recommendations[e.id] === 'extend' && !extensionReasons[e.id]?.trim()
+    )
+    if (missingExtensionReason.length > 0) {
+      setError('Please enter the reason for extension of probation.')
       return
     }
     setSaving(true)
@@ -53,6 +89,12 @@ export default function ApproverForm({
             approverEmail,
             approverComments: comments[ev.id].trim(),
             evaluationIds:    [ev.id],   // ← one ID at a time
+            ...(ev.period === 180 ? {
+              additionalResponses: {
+                recommendation: recommendations[ev.id],
+                ...(recommendations[ev.id] === 'extend' ? { extensionReason: extensionReasons[ev.id].trim() } : {}),
+              },
+            } : {}),
           }),
         })
         if (!res.ok) {
@@ -72,7 +114,7 @@ export default function ApproverForm({
     return (
       <div className="card text-center py-12">
         <div className="flex flex-col items-center mb-6">
-          <Image src="/envirocare-logo.png" alt="Envirocare Labs" width={150} height={150} className="rounded-full object-contain mb-3" />
+          <Image src="/envirocare-logo.png" alt="Envirocare Labs" width={203} height={56} className="object-contain mb-3" />
           <p className="text-xl font-bold">
             <span style={{ color: '#60ae56' }}>e</span>
             <span style={{ color: '#2b57a5' }}>STEP</span>
@@ -115,6 +157,34 @@ export default function ApproverForm({
             onFocus={e  => (e.target.style.borderColor = '#2b57a5')}
             onBlur={e   => (e.target.style.borderColor = '#e5e7eb')}
           />
+
+          {ev.period === 180 && (
+            <div className="mt-3">
+              <label className="block text-xs font-semibold text-gray-500 mb-2">Your Recommendation</label>
+              <div className="flex flex-wrap gap-3">
+                {RECOMMENDATION_180_OPTIONS.map(opt => (
+                  <label key={opt.value} className="flex items-center gap-1.5 text-sm text-gray-700 cursor-pointer select-none">
+                    <input
+                      type="radio"
+                      name={`recommendation-${ev.id}`}
+                      checked={recommendations[ev.id] === opt.value}
+                      onChange={() => setRecommendations(prev => ({ ...prev, [ev.id]: opt.value }))}
+                    />
+                    {opt.label}
+                  </label>
+                ))}
+              </div>
+              {recommendations[ev.id] === 'extend' && (
+                <textarea
+                  value={extensionReasons[ev.id] ?? ''}
+                  onChange={e => setExtensionReasons(prev => ({ ...prev, [ev.id]: e.target.value }))}
+                  placeholder="Reason for extension of probation... (required)"
+                  rows={2}
+                  className="w-full mt-3 border border-orange-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-orange-400 resize-none"
+                />
+              )}
+            </div>
+          )}
         </div>
       ))}
 

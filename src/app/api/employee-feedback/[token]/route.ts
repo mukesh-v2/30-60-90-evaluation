@@ -60,17 +60,45 @@ export async function POST(
     if (evaluation.employeeFeedbackSubmittedAt) {
       return NextResponse.json({ error: 'Feedback already submitted' }, { status: 409 })
     }
-  
-    const { feedback } = await req.json()
-    if (!feedback?.trim()) {
-      return NextResponse.json({ error: 'Feedback is required' }, { status: 400 })
+
+    const body = await req.json()
+    const isPeriod180 = evaluation.period === 180
+
+    let employeeFeedback180: {
+      timelyFeedback: number; clearAndSpecific: number; clearExpectations: number
+      approachable: number; recognisesGrowth: number; supportSuggestion: string
+    } | undefined
+
+    if (isPeriod180) {
+      const { ratings, supportSuggestion } = body
+      const keys = ['timelyFeedback', 'clearAndSpecific', 'clearExpectations', 'approachable', 'recognisesGrowth']
+      const missing = keys.filter(k => !ratings?.[k] || Number(ratings[k]) < 1 || Number(ratings[k]) > 4)
+      if (missing.length > 0) {
+        return NextResponse.json({ error: 'Please rate all 5 questions before submitting.' }, { status: 400 })
+      }
+      employeeFeedback180 = {
+        timelyFeedback:     Number(ratings.timelyFeedback),
+        clearAndSpecific:   Number(ratings.clearAndSpecific),
+        clearExpectations:  Number(ratings.clearExpectations),
+        approachable:       Number(ratings.approachable),
+        recognisesGrowth:   Number(ratings.recognisesGrowth),
+        supportSuggestion:  (supportSuggestion ?? '').trim(),
+      }
+      await Evaluation.findByIdAndUpdate(evaluation._id, {
+        employeeFeedback180,
+        employeeFeedbackSubmittedAt: new Date(),
+      })
+    } else {
+      const { feedback } = body
+      if (!feedback?.trim()) {
+        return NextResponse.json({ error: 'Feedback is required' }, { status: 400 })
+      }
+      await Evaluation.findByIdAndUpdate(evaluation._id, {
+        employeeFeedback:            feedback.trim(),
+        employeeFeedbackSubmittedAt: new Date(),
+      })
     }
-  
-    await Evaluation.findByIdAndUpdate(evaluation._id, {
-      employeeFeedback:            feedback.trim(),
-      employeeFeedbackSubmittedAt: new Date(),
-    })
-  
+
    // ── Notify HR via CC address only ──────────────────────────────
     const employee = await Employee.findById(evaluation.employeeId)
 
@@ -78,14 +106,15 @@ export async function POST(
       await sendEmployeeFeedbackNotification({
         employeeName: employee.name,
         employeeCode: employee.employeeCode,
-        period:       evaluation.period as 30 | 60 | 90,
-        feedback:     feedback.trim(),
+        period:       evaluation.period as 30 | 60 | 90 | 180,
+        feedback:     isPeriod180 ? undefined : body.feedback.trim(),
+        employeeFeedback180,
         submittedAt:  new Date(),
         to:           process.env.EMAIL_CC,
         recipientName: 'HR Team',
       }).catch(err => console.error('[Feedback Notification] HR notification failed:', err))
     }
-  
+
     return NextResponse.json({ success: true })
   }
   

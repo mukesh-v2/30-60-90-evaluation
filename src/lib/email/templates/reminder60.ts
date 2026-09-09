@@ -28,7 +28,7 @@ export function generateReminder60Template(d: TemplateData): { subject: string; 
   style="background:linear-gradient(135deg,#eef3fc 0%,#e8f5e6 100%);padding:32px 0;">
   <tr><td align="center" style="padding:0 16px;">
 
-    <img src="http://estep.envirocarelabs.com/envirocare-logo.png"
+    <img src="cid:envirocare-logo"
          alt="Envirocare Labs" width="300" height="80"/>
 
     <p style="margin:8px 0 4px;font-size:26px;font-weight:bold;letter-spacing:2px;line-height:1;">

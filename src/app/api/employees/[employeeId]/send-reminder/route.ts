@@ -8,6 +8,7 @@ import EmailLog from '@/models/EmailLog'
 import { generateReminder30Template } from '@/lib/email/templates/reminder30'
 import { generateReminder60Template } from '@/lib/email/templates/reminder60'
 import { generateReminder90Template } from '@/lib/email/templates/reminder90'
+import { generateReminder180Template } from '@/lib/email/templates/reminder180'
 import { formatDate } from '@/lib/utils/dateUtils'
 import { CC_ADDRESS, FROM_ADDRESS, createTransporter } from '@/lib/email/transporter'
 
@@ -60,9 +61,10 @@ export async function POST(
     }
 
     const templateMap = {
-      30: generateReminder30Template,
-      60: generateReminder60Template,
-      90: generateReminder90Template,
+      30:  generateReminder30Template,
+      60:  generateReminder60Template,
+      90:  generateReminder90Template,
+      180: generateReminder180Template,
     }
 
     if (employee.exited) {
@@ -72,7 +74,7 @@ export async function POST(
   )
 }
 
-    const { subject, html } = templateMap[period as 30 | 60 | 90](templateData)
+    const { subject, html } = templateMap[period as 30 | 60 | 90 | 180](templateData)
 
     // Prefix subject to indicate manual send
     const manualSubject = `${subject.replace(/^\[.*?\] /, '')}`

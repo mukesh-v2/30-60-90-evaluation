@@ -7,8 +7,10 @@ import Evaluation from '@/models/Evaluation'
 import EmailLog from '@/models/EmailLog'
 import { randomBytes } from 'crypto'
 import { sendHRDecisionEmail } from '@/lib/email/sendHRDecisionEmail'
+import { sendHRDecision180Email } from '@/lib/email/sendHRDecision180Email'
 
 type Decision = 'continue_probation' | 'discontinue_services' | 'exceeds_expectations'
+type Decision180 = 'confirm_employment' | 'extend_probation' | 'discontinue_services'
 
 export async function GET(
   _: NextRequest,
@@ -62,9 +64,10 @@ export async function PATCH(
     )
 
     // Preserve or generate evaluator tokens
-    const token30 = ev.token30 || existingEv?.token30 || randomBytes(16).toString('hex')
-    const token60 = ev.token60 || existingEv?.token60 || randomBytes(16).toString('hex')
-    const token90 = ev.token90 || existingEv?.token90 || randomBytes(16).toString('hex')
+    const token30  = ev.token30  || existingEv?.token30  || randomBytes(16).toString('hex')
+    const token60  = ev.token60  || existingEv?.token60  || randomBytes(16).toString('hex')
+    const token90  = ev.token90  || existingEv?.token90  || randomBytes(16).toString('hex')
+    const token180 = ev.token180 || existingEv?.token180 || randomBytes(16).toString('hex')
 
     // Preserve or generate approver tokens per evaluator
     const existingApprovers: any[] = existingEv?.approvers ?? []
@@ -81,29 +84,36 @@ export async function PATCH(
   }
 })
 
-    return { name: ev.name.trim(), email: normalizedEmail, token30, token60, token90, approvers }
+    return { name: ev.name.trim(), email: normalizedEmail, token30, token60, token90, token180, approvers }
   })
 }
 
   const allowed = [
   'name',  'employeeEmail','employeeCode', 'department', 'joiningDate',
   'trainerName', 'leavesAvailed', 'lateMarks',
-  'evalDate30', 'evalDate60', 'evalDate90', 'evaluators',
+  'evalDate30', 'evalDate60', 'evalDate90', 'evalDate180', 'evaluators',
   'designation', 'sectionIncharge', 'experience', 'buddy', 'buddyContact',
-  'hrDecision', 'hrRemarks',
+  'hrDecision', 'hrRemarks', 'hrDecision180', 'hrRemarks180',
+  'confirmationDate', 'extensionPeriod', 'revisedReviewDate',
+  'focusAreas', 'specificExpectations', 'personalNote180',
+  'skippedPeriods',
   'exited', 'exitDate',
 ]
 
 const sendDecisionEmail = body.sendDecisionEmail === true
+const sendDecisionEmail180 = body.sendDecisionEmail180 === true
 
   const normalizeMonthly = (val: any) => {
     if (!val || typeof val !== 'object') {
-      return { month1: 0, month2: 0, month3: 0, total: typeof val === 'number' ? val : 0, remark: '' }
+      return { month1: 0, month2: 0, month3: 0, month4: 0, month5: 0, month6: 0, total: typeof val === 'number' ? val : 0, remark: '' }
     }
     return {
       month1: Number(val.month1) || 0,
       month2: Number(val.month2) || 0,
       month3: Number(val.month3) || 0,
+      month4: Number(val.month4) || 0,
+      month5: Number(val.month5) || 0,
+      month6: Number(val.month6) || 0,
       total:  Number(val.total)  || 0,
       remark: val.remark ?? '',
     }
@@ -112,7 +122,7 @@ const sendDecisionEmail = body.sendDecisionEmail === true
   const updates: Record<string, unknown> = {}
   for (const key of allowed) {
     if (body[key] === undefined) continue
-    if (['joiningDate', 'evalDate30', 'evalDate60', 'evalDate90', 'exitDate'].includes(key) && body[key]) {
+    if (['joiningDate', 'evalDate30', 'evalDate60', 'evalDate90', 'evalDate180', 'exitDate', 'confirmationDate', 'revisedReviewDate'].includes(key) && body[key]) {
       updates[key] = new Date(body[key])
     } else if (key === 'leavesAvailed') {
       updates[key] = normalizeMonthly(body[key])
@@ -153,7 +163,7 @@ const sortedApprovals = [...(ev.approvals ?? [])].sort((a: any, b: any) =>
 )
 
 return {
-  period:                       ev.period as 30 | 60 | 90,
+  period:                       ev.period as 30 | 60 | 90 | 180,
   evaluatorName:                nameMap[ev.evaluatorEmail?.toLowerCase()] ?? ev.evaluatorEmail,
   approvals:                    sortedApprovals,          // ← pass full approvals array
   scores:                       ev.scores ?? [],
@@ -163,7 +173,7 @@ return {
                                   : undefined,
 }
         })
-      
+
         sendHRDecisionEmail({
           employeeName:  employee.name,
           employeeEmail: employee.employeeEmail,
@@ -174,6 +184,26 @@ return {
           hrRemarks:     employee.hrRemarks,
           evaluations:   evaluationSummaries,   // ← pass all periods
         }).catch(err => console.error('[HR Decision Email] Failed:', err))
+      }
+
+      if (sendDecisionEmail180 && updates.hrDecision180 && employee.employeeEmail) {
+        const hrName = (session.user as any)?.name || 'Gayathri Rao'
+
+        sendHRDecision180Email({
+          employeeName: employee.name,
+          employeeEmail: employee.employeeEmail,
+          role:          employee.designation ?? '',
+          hrName,
+          decision:      updates.hrDecision180 as Decision180,
+          dateOfJoining: employee.joiningDate.toISOString(),
+          confirmationDate:     employee.confirmationDate ? employee.confirmationDate.toISOString() : undefined,
+          extensionPeriod:      employee.extensionPeriod,
+          revisedReviewDate:    employee.revisedReviewDate ? employee.revisedReviewDate.toISOString() : undefined,
+          focusAreas:           employee.focusAreas,
+          specificExpectations: employee.specificExpectations,
+          lastWorkingDate:      employee.exitDate ? employee.exitDate.toISOString() : undefined,
+          personalNote:         employee.personalNote180,
+        }).catch(err => console.error('[HR Decision 180 Email] Failed:', err))
       }
     return NextResponse.json({ employee })
   } catch (error: any) {

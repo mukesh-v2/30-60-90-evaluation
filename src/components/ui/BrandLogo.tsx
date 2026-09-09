@@ -5,10 +5,14 @@ interface BrandLogoProps {
   size?: 'sm' | 'md' | 'lg'
 }
 
+// The logo file is a wide horizontal lockup (icon + wordmark, ~3.62:1), not a square
+// icon — width is derived from height at that ratio so it renders uncropped.
+const LOGO_ASPECT_RATIO = 2304 / 636
+
 const sizeMap = {
-  sm: { logo: 48,  title: 'text-lg',  tagline: 'text-[10px]' },
-  md: { logo: 72,  title: 'text-xl',  tagline: 'text-xs'     },
-  lg: { logo: 275,  title: 'text-2xl', tagline: 'text-sm'     },
+  sm: { logoHeight: 40, title: 'text-lg',  tagline: 'text-[10px]' },
+  md: { logoHeight: 60, title: 'text-xl',  tagline: 'text-xs'     },
+  lg: { logoHeight: 92, title: 'text-2xl', tagline: 'text-sm'     },
 }
 
 export default function BrandLogo({ showTagline = true, size = 'md' }: BrandLogoProps) {
@@ -19,9 +23,9 @@ export default function BrandLogo({ showTagline = true, size = 'md' }: BrandLogo
       <Image
         src="/envirocare-logo.png"
         alt="Envirocare Labs"
-        width={s.logo}
-        height={s.logo}
-        className="rounded-full object-contain"
+        width={Math.round(s.logoHeight * LOGO_ASPECT_RATIO)}
+        height={s.logoHeight}
+        className="object-contain max-w-full h-auto"
         priority
       />
       <div className="text-center">

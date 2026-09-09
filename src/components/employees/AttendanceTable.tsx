@@ -1,10 +1,21 @@
 'use client'
 import { useState } from 'react'
 
+function IconCheck({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+  )
+}
+
 interface MonthlyEntry {
   month1: number
   month2: number
   month3: number
+  month4: number
+  month5: number
+  month6: number
   total:  number
   remark: string
 }
@@ -17,7 +28,7 @@ interface Props {
   readonly?: boolean
 }
 
-const defaultEntry = (): MonthlyEntry => ({ month1: 0, month2: 0, month3: 0, total: 0, remark: '' })
+const defaultEntry = (): MonthlyEntry => ({ month1: 0, month2: 0, month3: 0, month4: 0, month5: 0, month6: 0, total: 0, remark: '' })
 
 function getMonthName(joiningDate: string, offset: number): string {
   const d = new Date(joiningDate)
@@ -41,6 +52,9 @@ export default function AttendanceTable({
     { key: 'month1', label: getMonthName(joiningDate, 0) },
     { key: 'month2', label: getMonthName(joiningDate, 1) },
     { key: 'month3', label: getMonthName(joiningDate, 2) },
+    { key: 'month4', label: getMonthName(joiningDate, 3) },
+    { key: 'month5', label: getMonthName(joiningDate, 4) },
+    { key: 'month6', label: getMonthName(joiningDate, 5) },
   ]
 
   // Auto-calculate total when month values change
@@ -51,7 +65,7 @@ export default function AttendanceTable({
       [field]: field === 'remark' ? value : (Number(value) || 0),
     }
     if (field !== 'total' && field !== 'remark') {
-      updated.total = updated.month1 + updated.month2 + updated.month3
+      updated.total = updated.month1 + updated.month2 + updated.month3 + updated.month4 + updated.month5 + updated.month6
     }
     return updated
   })
@@ -65,7 +79,7 @@ export default function AttendanceTable({
       [field]: field === 'remark' ? value : (Number(value) || 0),
     }
     if (field !== 'total' && field !== 'remark') {
-      updated.total = updated.month1 + updated.month2 + updated.month3
+      updated.total = updated.month1 + updated.month2 + updated.month3 + updated.month4 + updated.month5 + updated.month6
     }
     return updated
   })
@@ -107,9 +121,9 @@ export default function AttendanceTable({
           <button
             onClick={handleSave}
             disabled={saving}
-            className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-1.5 rounded-lg transition disabled:opacity-50"
+            className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-1.5 rounded-lg transition disabled:opacity-50 flex items-center gap-1.5"
           >
-            {saving ? 'Saving...' : saved ? '✅ Saved' : 'Save'}
+            {saving ? 'Saving...' : saved ? <><IconCheck className="w-3.5 h-3.5" /> Saved</> : 'Save'}
           </button>
         )}
       </div>
@@ -144,7 +158,7 @@ export default function AttendanceTable({
                 </td>
 
                 {/* Month inputs */}
-                {(['month1', 'month2', 'month3'] as const).map(key => (
+                {(['month1', 'month2', 'month3', 'month4', 'month5', 'month6'] as const).map(key => (
                   <td key={key} className="px-4 py-3 text-center">
                     {readonly ? (
                       <span className="font-semibold text-gray-900">{data[key]}</span>

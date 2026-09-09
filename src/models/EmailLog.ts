@@ -5,7 +5,7 @@ export interface IEmailLogDoc extends Document {
   emailType:      'evaluator' | 'employee-checkin'   // ← NEW
   evaluatorEmail?: string                             // ← now optional
   employeeEmail?:  string                             // ← NEW
-  period:         30 | 60 | 90
+  period:         30 | 60 | 90 | 180
   dayTrigger:     number
   sentAt:         Date
   status:         'sent' | 'failed'
@@ -17,7 +17,7 @@ const EmailLogSchema = new Schema<IEmailLogDoc>({
   emailType:      { type: String, enum: ['evaluator', 'employee-checkin'], default: 'evaluator' }, // ← NEW
   evaluatorEmail: { type: String, lowercase: true },   // ← removed required:true
   employeeEmail:  { type: String, lowercase: true },   // ← NEW
-  period:         { type: Number, enum: [30, 60, 90], required: true },
+  period:         { type: Number, enum: [30, 60, 90, 180], required: true },
   dayTrigger:     { type: Number, required: true },
   sentAt:         { type: Date, required: true, default: Date.now },
   status:         { type: String, enum: ['sent', 'failed'], required: true },

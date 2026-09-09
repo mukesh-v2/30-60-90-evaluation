@@ -8,11 +8,13 @@ export function generateEvaluatorTokens(): {
   token30: string
   token60: string
   token90: string
+  token180: string
 } {
   return {
     token30: generateToken(),
     token60: generateToken(),
     token90: generateToken(),
+    token180: generateToken(),
   }
 }
 

@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import { createTransporter, CC_ADDRESS } from './transporter'
+import { createTransporter, CC_ADDRESS, LOGO_ATTACHMENT } from './transporter'
 import { IParameterScore } from '@/models/Evaluation'
 
 interface ApprovalEntry {
@@ -13,7 +13,7 @@ interface FeedbackEmailPayload {
   employeeName:     string
   employeeEmail:    string
   employeeCode:     string
-  period:           30 | 60 | 90
+  period:           30 | 60 | 90 | 180
   evaluatorName:    string
   scores:           IParameterScore[]
   approverName:     string
@@ -24,12 +24,13 @@ interface FeedbackEmailPayload {
 }
 
 const PERIOD_LABEL: Record<number, string> = {
-  30: '30-Day',
-  60: '60-Day',
-  90: '90-Day',
+  30:  '30-Day',
+  60:  '60-Day',
+  90:  '90-Day',
+  180: '6-Month',
 }
 
-const CONTENT: Record<30 | 60 | 90, { subject: string; body: string }> = {
+const CONTENT: Record<30 | 60 | 90 | 180, { subject: string; body: string }> = {
   30: {
     subject: 'Share Your Feedback – 30-Day eSTEP Check-In',
     body: `Following your manager's feedback on your 30-day eSTEP evaluation, we invite you to share your experience.<br/><br/>
@@ -43,6 +44,12 @@ const CONTENT: Record<30 | 60 | 90, { subject: string; body: string }> = {
   90: {
     subject: 'Share Your Feedback – 90-Day eSTEP Check-In',
     body: `Following your 90-day eSTEP evaluation and your manager's feedback, we invite you to share your overall experience.<br/><br/>
+           Please take a few minutes to complete your feedback using the link below.<b> Please be assured that this Employee Feedback will only be shared with the HR Team.</b>`,
+  },
+  // Placeholder pending the user's final 6-month feedback-request copy
+  180: {
+    subject: 'Share Your Feedback – 6-Month eSTEP Check-In',
+    body: `Following your 6-month eSTEP evaluation and your manager's feedback, we invite you to share your overall experience.<br/><br/>
            Please take a few minutes to complete your feedback using the link below.<b> Please be assured that this Employee Feedback will only be shared with the HR Team.</b>`,
   },
 }
@@ -104,7 +111,7 @@ export async function sendEmployeeFeedbackEmail(payload: FeedbackEmailPayload) {
   <tr><td align="center" style="padding:0 16px;">
 
     <!-- Logo -->
-    <img src="http://estep.envirocarelabs.com/envirocare-logo.png" alt="Envirocare Labs" width="300" height="80"/>
+    <img src="cid:envirocare-logo" alt="Envirocare Labs" width="300" height="80"/>
 
     <!-- eSTEP title -->
     <p style="margin:8px 0 4px;font-size:26px;font-weight:bold;letter-spacing:2px;line-height:1;">
@@ -235,5 +242,6 @@ ${(() => {
     cc:      CC_ADDRESS,
     subject,
     html,
+    attachments: [LOGO_ATTACHMENT],
   })
 }

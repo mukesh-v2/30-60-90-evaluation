@@ -6,6 +6,7 @@ import ApproverForm from '@/components/approver/ApproverForm'
 import EvaluationSummary from '@/components/evaluations/EvaluationSummary'
 import { formatDate } from '@/lib/utils/dateUtils'
 import Image from 'next/image'
+import PlatformIntroBanner from '@/components/shared/PlatformIntroBanner'
 
 export default async function ApproverPage({
   params,
@@ -170,30 +171,45 @@ const isSequentiallyBlocked =
   return (
     <div style={{
       minHeight: '100vh',
-      background: 'linear-gradient(135deg, #eef3fc 0%, #e8f5e6 100%)',
+      background: 'linear-gradient(135deg, #e8f5e6 0%, #eef3fc 100%)',
       fontFamily: 'Arial, sans-serif',
       padding: '32px 16px',
     }}>
       <div style={{ maxWidth: 900, margin: '0 auto' }}>
 
-        {/* Brand header */}
-        <div style={{ textAlign: 'center', marginBottom: 24 }}>
+        {/* Brand header — matches the Evaluation page's brand header. Light brand
+            green (not white, not the page's own gradient) so it reads as a distinct card. */}
+        <div style={{
+          background: '#f0fdf4',
+          borderRadius: 16,
+          boxShadow: '0 2px 16px rgba(0,0,0,0.08)',
+          border: '1px solid #bbf7d0',
+          padding: '20px 24px',
+          marginBottom: 24,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 16,
+        }}>
           <Image
             src="/envirocare-logo.png"
             alt="Envirocare Labs"
-            width={250}
-            height={250}
+            width={217}
+            height={60}
             priority
-            style={{ objectFit: 'contain', margin: '0 auto 8px' }}
+            style={{ objectFit: 'contain' }}
           />
-          <p style={{ margin: '0 0 2px', fontSize: 28, fontWeight: 'bold', letterSpacing: 2 }}>
-            <span style={{ color: '#60ae56' }}>e</span>
-            <span style={{ color: '#2b57a5' }}>STEP</span>
-          </p>
-          <p style={{ margin: 0, fontSize: 12, color: '#4a6fa5', letterSpacing: 0.4 }}>
-            Employee&apos;s Structured Tracking and Evaluation Platform
-          </p>
+          <div>
+            <p style={{ margin: 0, fontSize: 20, fontWeight: 'bold', lineHeight: 1.2 }}>
+              <span style={{ color: '#60ae56' }}>e</span>
+              <span style={{ color: '#2b57a5' }}>STEP</span>
+            </p>
+            <p style={{ margin: 0, fontSize: 12, color: '#9ca3af' }}>
+              Structured Tracking &amp; Evaluation Platform
+            </p>
+          </div>
         </div>
+
+        <PlatformIntroBanner />
 
         {/* Main card */}
         <div style={{ background: '#ffffff', borderRadius: 12, overflow: 'hidden', boxShadow: '0 2px 16px rgba(0,0,0,0.10)' }}>
@@ -274,7 +290,7 @@ const isSequentiallyBlocked =
               Submitted Evaluations
             </p>
 
-            <EvaluationSummary evaluations={evals} evaluators={emp.evaluators ?? []} />
+            <EvaluationSummary evaluations={evals} evaluators={emp.evaluators ?? []} employeeId={String(emp._id)} />
 
             <div style={{ marginTop: 32, paddingTop: 28, borderTop: '2px solid #e2e8f0' }}>
               <p style={{ fontSize: 13, fontWeight: 700, color: '#374151', margin: '0 0 16px', letterSpacing: 0.5 }}>
@@ -289,7 +305,7 @@ const isSequentiallyBlocked =
       !e.approvals?.some((a: any) => a.approverEmail === approver?.email) &&
       e.approverEmail !== approver?.email
     )
-    .map((e: any) => ({ id: String(e._id), period: e.period as 30 | 60 | 90 }))}
+    .map((e: any) => ({ id: String(e._id), period: e.period as 30 | 60 | 90 | 180 }))}
 />
             </div>
 

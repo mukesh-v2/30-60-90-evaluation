@@ -17,9 +17,11 @@ export async function POST() {
   let skipped = 0
 
   for (const employee of employees) {
+    const skippedPeriodsForEmployee = employee.skippedPeriods ?? []
     for (const ev of employee.evaluators) {
-      for (const period of [30, 60, 90] as const) {
-        const tokenKey = `token${period}` as 'token30' | 'token60' | 'token90'
+      for (const period of [30, 60, 90, 180] as const) {
+        if (skippedPeriodsForEmployee.includes(period)) continue
+        const tokenKey = `token${period}` as 'token30' | 'token60' | 'token90' | 'token180'
         const token = ev[tokenKey]
 
         // Check if already exists

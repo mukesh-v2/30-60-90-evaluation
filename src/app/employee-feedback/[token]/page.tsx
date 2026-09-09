@@ -1,18 +1,22 @@
 'use client'
 import { use, useEffect, useState } from 'react'
-import { ScoreTable30_60, ScoreTable90, type ParameterScore } from '@/components/evaluations/ScoreTables'
+import { ScoreTable30_60, ScoreTable90, ScoreTable180, type ParameterScore } from '@/components/evaluations/ScoreTables'
 import { formatDate } from '@/lib/utils/dateUtils'
+import RatingScale from '@/components/evaluations/RatingScale'
+import { EMPLOYEE_FEEDBACK_180_QUESTIONS, EMPLOYEE_FEEDBACK_180_SCALE, type EmployeeFeedbackKey180 } from '@/lib/utils/employeeFeedback180'
 
 const HEADER_COLOR: Record<number, string> = {
-  30: '#2b57a5',
-  60: '#7c3aed',
-  90: '#166534',
+  30:  '#2b57a5',
+  60:  '#7c3aed',
+  90:  '#166534',
+  180: '#0f766e',
 }
 
 const PERIOD_TITLE: Record<number, string> = {
-  30: 'One Month Evaluation',
-  60: 'Second Month Evaluation',
-  90: 'Third Month Evaluation',
+  30:  'One Month Evaluation',
+  60:  'Second Month Evaluation',
+  90:  'Third Month Evaluation',
+  180: 'Six Month Evaluation',
 }
 
 interface ApprovalEntry {
@@ -46,6 +50,13 @@ export default function EmployeeFeedbackPage({ params }: { params: Promise<{ tok
   const [info, setInfo]         = useState<PageInfo | null>(null)
   const [feedback, setFeedback] = useState('')
   const [status, setStatus]     = useState<'idle' | 'loading' | 'done' | 'error' | 'used'>('idle')
+  const [formError, setFormError] = useState('')
+
+  // 180-day only — employee rating their evaluator
+  const [ratings180, setRatings180] = useState<Record<EmployeeFeedbackKey180, string>>(
+    Object.fromEntries(EMPLOYEE_FEEDBACK_180_QUESTIONS.map(q => [q.key, ''])) as Record<EmployeeFeedbackKey180, string>
+  )
+  const [supportSuggestion, setSupportSuggestion] = useState('')
 
   useEffect(() => {
     fetch(`/api/employee-feedback/${token}`)
@@ -58,11 +69,25 @@ export default function EmployeeFeedbackPage({ params }: { params: Promise<{ tok
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setFormError('')
+
+    if (info?.period === 180) {
+      const missing = EMPLOYEE_FEEDBACK_180_QUESTIONS.filter(q => !ratings180[q.key])
+      if (missing.length > 0) {
+        setFormError('Please rate all 5 questions before submitting.')
+        return
+      }
+    }
+
     setStatus('loading')
     const res = await fetch(`/api/employee-feedback/${token}`, {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ feedback }),
+      body:    JSON.stringify(
+        info?.period === 180
+          ? { ratings: ratings180, supportSuggestion }
+          : { feedback }
+      ),
     })
     setStatus(res.ok ? 'done' : 'error')
   }
@@ -146,7 +171,8 @@ export default function EmployeeFeedbackPage({ params }: { params: Promise<{ tok
     </div>
   )
 
-  const is90 = info.period === 90
+  const is90  = info.period === 90
+  const is180 = info.period === 180
   const headerColor = HEADER_COLOR[info.period] ?? '#2b57a5'
 
   // Resolve approvals list (prefer array, fall back to legacy single field)
@@ -246,9 +272,9 @@ export default function EmployeeFeedbackPage({ params }: { params: Promise<{ tok
 
               {/* Score table */}
               {info.scores.length > 0 ? (
-                is90
-                  ? <ScoreTable90    scores={info.scores} />
-                  : <ScoreTable30_60 scores={info.scores} period={info.period} />
+                is90  ? <ScoreTable90    scores={info.scores} /> :
+                is180 ? <ScoreTable180   scores={info.scores} /> :
+                        <ScoreTable30_60 scores={info.scores} period={info.period} />
               ) : (
                 <p style={{ padding: '16px 24px', fontSize: 13, color: '#94a3b8', textAlign: 'center' }}>No score data.</p>
               )}
@@ -287,46 +313,111 @@ export default function EmployeeFeedbackPage({ params }: { params: Promise<{ tok
 
             {/* Feedback form */}
             <div style={{ marginTop: 8, paddingTop: 28, borderTop: '2px solid #e2e8f0' }}>
-              <p style={{ fontSize: 13, fontWeight: 700, color: '#374151', margin: '0 0 16px', letterSpacing: 0.5 }}>
-                Your Feedback
-              </p>
-              <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 16px', lineHeight: 1.7 }}>
-                Share your experience, what went well, and what could be improved.
-              </p>
-              <form onSubmit={handleSubmit}>
-                <textarea
-                  rows={6}
-                  value={feedback}
-                  onChange={e => setFeedback(e.target.value)}
-                  placeholder="Write your feedback here..."
-                  required
-                  style={{
-                    width: '100%', border: '1px solid #d1d5db', borderRadius: 8,
-                    padding: '12px 16px', fontSize: 14, fontFamily: 'Arial, sans-serif',
-                    outline: 'none', resize: 'none', boxSizing: 'border-box',
-                    lineHeight: 1.6, color: '#1e293b',
-                  }}
-                />
-                {status === 'error' && (
-                  <p style={{ color: '#ef4444', fontSize: 13, margin: '8px 0 0' }}>
-                    Something went wrong. Please try again.
+              {is180 ? (
+                <>
+                  <p style={{ fontSize: 13, fontWeight: 700, color: '#374151', margin: '0 0 6px', letterSpacing: 0.5 }}>
+                    Feedback on Your Evaluator
                   </p>
-                )}
-                <button
-                  type="submit"
-                  disabled={status === 'loading'}
-                  style={{
-                    marginTop: 16, width: '100%', padding: '12px 0',
-                    background: 'linear-gradient(135deg, #2b57a5 0%, #60ae56 100%)',
-                    color: '#ffffff', border: 'none', borderRadius: 8,
-                    fontSize: 14, fontWeight: 700, cursor: status === 'loading' ? 'not-allowed' : 'pointer',
-                    opacity: status === 'loading' ? 0.6 : 1,
-                    fontFamily: 'Arial, sans-serif',
-                  }}
-                >
-                  {status === 'loading' ? 'Submitting...' : 'Submit Feedback'}
-                </button>
-              </form>
+                  <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 20px', lineHeight: 1.7 }}>
+                    Please rate how often the following statements are true of <strong>{info.evaluatorName}</strong>.
+                  </p>
+                  <form onSubmit={handleSubmit}>
+                    {EMPLOYEE_FEEDBACK_180_QUESTIONS.map((q, i) => (
+                      <div key={q.key} style={{ marginBottom: 24 }}>
+                        <p style={{ fontSize: 14, color: '#1e293b', fontWeight: 600, margin: '0 0 10px' }}>
+                          {i + 1}. {q.question}
+                        </p>
+                        <RatingScale
+                          options={EMPLOYEE_FEEDBACK_180_SCALE}
+                          value={ratings180[q.key]}
+                          onChange={v => setRatings180(prev => ({ ...prev, [q.key]: v }))}
+                        />
+                      </div>
+                    ))}
+
+                    <div style={{ marginBottom: 8 }}>
+                      <p style={{ fontSize: 14, color: '#1e293b', fontWeight: 600, margin: '0 0 10px' }}>
+                        One thing my evaluator could do to support me better <span style={{ fontWeight: 400, color: '#94a3b8' }}>(optional)</span>
+                      </p>
+                      <textarea
+                        rows={3}
+                        value={supportSuggestion}
+                        onChange={e => setSupportSuggestion(e.target.value)}
+                        placeholder="Optional..."
+                        style={{
+                          width: '100%', border: '1px solid #d1d5db', borderRadius: 8,
+                          padding: '12px 16px', fontSize: 14, fontFamily: 'Arial, sans-serif',
+                          outline: 'none', resize: 'none', boxSizing: 'border-box',
+                          lineHeight: 1.6, color: '#1e293b',
+                        }}
+                      />
+                    </div>
+
+                    {(formError || status === 'error') && (
+                      <p style={{ color: '#ef4444', fontSize: 13, margin: '8px 0 0' }}>
+                        {formError || 'Something went wrong. Please try again.'}
+                      </p>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={status === 'loading'}
+                      style={{
+                        marginTop: 16, width: '100%', padding: '12px 0',
+                        background: 'linear-gradient(135deg, #2b57a5 0%, #60ae56 100%)',
+                        color: '#ffffff', border: 'none', borderRadius: 8,
+                        fontSize: 14, fontWeight: 700, cursor: status === 'loading' ? 'not-allowed' : 'pointer',
+                        opacity: status === 'loading' ? 0.6 : 1,
+                        fontFamily: 'Arial, sans-serif',
+                      }}
+                    >
+                      {status === 'loading' ? 'Submitting...' : 'Submit Feedback'}
+                    </button>
+                  </form>
+                </>
+              ) : (
+                <>
+                  <p style={{ fontSize: 13, fontWeight: 700, color: '#374151', margin: '0 0 16px', letterSpacing: 0.5 }}>
+                    Your Feedback
+                  </p>
+                  <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 16px', lineHeight: 1.7 }}>
+                    Share your experience, what went well, and what could be improved.
+                  </p>
+                  <form onSubmit={handleSubmit}>
+                    <textarea
+                      rows={6}
+                      value={feedback}
+                      onChange={e => setFeedback(e.target.value)}
+                      placeholder="Write your feedback here..."
+                      required
+                      style={{
+                        width: '100%', border: '1px solid #d1d5db', borderRadius: 8,
+                        padding: '12px 16px', fontSize: 14, fontFamily: 'Arial, sans-serif',
+                        outline: 'none', resize: 'none', boxSizing: 'border-box',
+                        lineHeight: 1.6, color: '#1e293b',
+                      }}
+                    />
+                    {status === 'error' && (
+                      <p style={{ color: '#ef4444', fontSize: 13, margin: '8px 0 0' }}>
+                        Something went wrong. Please try again.
+                      </p>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={status === 'loading'}
+                      style={{
+                        marginTop: 16, width: '100%', padding: '12px 0',
+                        background: 'linear-gradient(135deg, #2b57a5 0%, #60ae56 100%)',
+                        color: '#ffffff', border: 'none', borderRadius: 8,
+                        fontSize: 14, fontWeight: 700, cursor: status === 'loading' ? 'not-allowed' : 'pointer',
+                        opacity: status === 'loading' ? 0.6 : 1,
+                        fontFamily: 'Arial, sans-serif',
+                      }}
+                    >
+                      {status === 'loading' ? 'Submitting...' : 'Submit Feedback'}
+                    </button>
+                  </form>
+                </>
+              )}
             </div>
 
           </div>

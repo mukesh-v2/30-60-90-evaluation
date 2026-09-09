@@ -8,6 +8,7 @@ interface Evaluator {
   token30:   string
   token60:   string
   token90:   string
+  token180:  string
   approvers: { name: string; email: string; approverToken: string }[]
 }
 
@@ -34,10 +35,12 @@ interface Props {
   evalDate30?: string
   evalDate60?: string
   evalDate90?: string
+  evalDate180?: string
+  skippedPeriods?: number[]
   readOnly?:   boolean
 }
 
-const PERIODS = [30, 60, 90] as const
+const PERIODS = [30, 60, 90, 180] as const
 
 const periodColors = {
   30: {
@@ -51,6 +54,10 @@ const periodColors = {
   90: {
     bg: 'bg-green-50', border: 'border-green-200', text: 'text-green-700',
     btnBg: '#60ae56', badge: 'bg-green-50 border-green-200 text-green-700',
+  },
+  180: {
+    bg: 'bg-teal-50', border: 'border-teal-200', text: 'text-teal-700',
+    btnBg: '#0f766e', badge: 'bg-teal-50 border-teal-200 text-teal-700',
   },
 }
 
@@ -84,7 +91,8 @@ const IconSpinner = ({ className }: { className?: string }) => (
 
 export default function ManualReminderPanel({
   employeeId, evaluators, evaluations,
-  joiningDate, evalDate30, evalDate60, evalDate90, readOnly = false,
+  joiningDate, evalDate30, evalDate60, evalDate90, evalDate180,
+  skippedPeriods = [], readOnly = false,
 }: Props) {
   const [sending,          setSending]          = useState<string | null>(null)
   const [feedback,         setFeedback]         = useState<Record<string, { type: 'success' | 'error'; msg: string }>>({})
@@ -94,24 +102,24 @@ export default function ManualReminderPanel({
   const getEvaluation = (email: string, period: number) =>
     evaluations.find(e => e.evaluatorEmail === email && e.period === period)
 
-  const getToken = (ev: Evaluator, period: 30 | 60 | 90) =>
-    ({ 30: ev.token30, 60: ev.token60, 90: ev.token90 })[period]
+  const getToken = (ev: Evaluator, period: 30 | 60 | 90 | 180) =>
+    ({ 30: ev.token30, 60: ev.token60, 90: ev.token90, 180: ev.token180 })[period]
 
-  const getDueDate = (period: 30 | 60 | 90): Date => {
-    const customDate = { 30: evalDate30, 60: evalDate60, 90: evalDate90 }[period]
+  const getDueDate = (period: 30 | 60 | 90 | 180): Date => {
+    const customDate = { 30: evalDate30, 60: evalDate60, 90: evalDate90, 180: evalDate180 }[period]
     if (customDate) return new Date(customDate)
     const d = new Date(joiningDate)
     d.setDate(d.getDate() + period)
     return d
   }
 
-  const getOverdueDays = (period: 30 | 60 | 90): number => {
+  const getOverdueDays = (period: 30 | 60 | 90 | 180): number => {
     const today = new Date(); today.setHours(0, 0, 0, 0)
     const due   = getDueDate(period); due.setHours(0, 0, 0, 0)
     return differenceInDays(today, due)
   }
 
-  const getLateSubmissionDays = (period: 30 | 60 | 90, submittedAt: string): number => {
+  const getLateSubmissionDays = (period: 30 | 60 | 90 | 180, submittedAt: string): number => {
     const sub = new Date(submittedAt); sub.setHours(0, 0, 0, 0)
     const due = getDueDate(period);   due.setHours(0, 0, 0, 0)
     return differenceInDays(sub, due)
@@ -123,7 +131,7 @@ export default function ManualReminderPanel({
     return differenceInDays(b, a)
   }
 
-  const handleSend = async (evaluator: Evaluator, period: 30 | 60 | 90) => {
+  const handleSend = async (evaluator: Evaluator, period: 30 | 60 | 90 | 180) => {
     const key = `${evaluator.email}-${period}`
     setSending(key)
     setFeedback(p => ({ ...p, [key]: undefined as any }))
@@ -156,7 +164,7 @@ export default function ManualReminderPanel({
 
   const handleSendApproverReminder = async (
     evaluator: Evaluator,
-    period: 30 | 60 | 90,
+    period: 30 | 60 | 90 | 180,
     approver: { name: string; email: string; approverToken: string }
   ) => {
     const key = `approver-${evaluator.email}-${period}-${approver.email}`
@@ -216,8 +224,9 @@ export default function ManualReminderPanel({
             </div>
 
             {/* Period Columns */}
-            <div className="grid grid-cols-3 divide-x divide-gray-100">
+            <div className="grid grid-cols-4 divide-x divide-gray-100">
               {PERIODS.map(period => {
+                const isSkipped   = skippedPeriods.includes(period)
                 const evaluation  = getEvaluation(evaluator.email, period)
                 const isSubmitted = evaluation?.status === 'submitted' || evaluation?.status === 'approved'
                 const isApproved  = evaluation?.status === 'approved'
@@ -226,7 +235,7 @@ export default function ManualReminderPanel({
                 const fb          = feedback[key]
                 const colors      = periodColors[period]
                 const overdueDays = getOverdueDays(period)
-                const isOverdue   = !isSubmitted && overdueDays > 0
+                const isOverdue   = !isSkipped && !isSubmitted && overdueDays > 0
 
                 const lateDays = isSubmitted && evaluation?.submittedAt
                   ? getLateSubmissionDays(period, evaluation.submittedAt)
@@ -364,6 +373,10 @@ export default function ManualReminderPanel({
   )
 })()}
                         </div>
+                      ) : isSkipped ? (
+                        <div className="flex items-center gap-1 text-gray-400 font-semibold italic">
+                          Skipped
+                        </div>
                       ) : isOverdue ? (
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-1 text-red-500 font-semibold">
@@ -391,11 +404,11 @@ export default function ManualReminderPanel({
                     {!readOnly && (
                       <button
                         onClick={() => handleSend(evaluator, period)}
-                        disabled={isSubmitted || isSending}
-                        title={isSubmitted ? 'Evaluation already submitted' : `Send ${period}-day reminder`}
+                        disabled={isSubmitted || isSending || isSkipped}
+                        title={isSkipped ? 'This stage was skipped for this employee' : isSubmitted ? 'Evaluation already submitted' : `Send ${period}-day reminder`}
                         className="w-full py-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 disabled:cursor-not-allowed"
                         style={
-                          isSubmitted
+                          isSkipped || isSubmitted
                             ? { backgroundColor: '#f3f4f6', color: '#9ca3af' }
                             : isSending
                             ? { backgroundColor: '#e5e7eb', color: '#9ca3af' }
@@ -404,6 +417,8 @@ export default function ManualReminderPanel({
                       >
                         {isSending ? (
                           <><IconSpinner className="w-3 h-3" /> Sending...</>
+                        ) : isSkipped ? (
+                          'Skipped'
                         ) : isSubmitted ? (
                           'Submitted'
                         ) : (

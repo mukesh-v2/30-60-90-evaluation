@@ -14,6 +14,7 @@ import AttendanceTable from '@/components/employees/AttendanceTable'
 import HRDecisionPanel from '@/components/employees/HRDecisionPanel'
 import PDFDownloadButton from '@/components/employees/PDFDownloadButton'
 import { buildWhatsAppUrl } from '@/lib/whatsapp'
+import { Reveal } from '@/components/motion/Reveal'
 
 export default async function EmployeeDetailPage({
   params,searchParams,
@@ -40,7 +41,7 @@ export default async function EmployeeDetailPage({
   return (
     <div className="max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <Reveal className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{emp.name}</h1>
           <p className="text-gray-500 text-sm mt-0.5">
@@ -71,10 +72,12 @@ export default async function EmployeeDetailPage({
     <Link href={`/employees/${employeeId}/edit`} className="btn-secondary">Edit</Link>
   </div>
 )}
-      </div>
+      </Reveal>
 
       {/* Status Card */}
-      <EmployeeStatusCard employee={emp} />
+      <Reveal delay={0.08}>
+        <EmployeeStatusCard employee={emp} />
+      </Reveal>
 
       <div className="mt-6">
   <AttendanceTable
@@ -104,6 +107,8 @@ export default async function EmployeeDetailPage({
     evalDate30={emp.evalDate30}
     evalDate60={emp.evalDate60}
     evalDate90={emp.evalDate90}
+    evalDate180={emp.evalDate180}
+    skippedPeriods={emp.skippedPeriods}
     readOnly={isPdf}
   />
 </div>
@@ -114,6 +119,7 @@ export default async function EmployeeDetailPage({
         <EvaluationSummary
   evaluations={evals}
   evaluators={emp.evaluators}   // ← ADD THIS
+  employeeId={employeeId}
 />
       </div>
 
@@ -125,6 +131,25 @@ export default async function EmployeeDetailPage({
         hrDecision={emp.hrDecision}
         hrRemarks={emp.hrRemarks}
         readOnly={isPdf}
+        />
+        </div>
+
+      <div className="mt-6">
+        <HRDecisionPanel
+        employeeId={employeeId}
+        evaluators={emp.evaluators}
+        evaluations={evals}
+        hrDecision={emp.hrDecision180}
+        hrRemarks={emp.hrRemarks180}
+        readOnly={isPdf}
+        period={180}
+        confirmationDate={emp.confirmationDate}
+        extensionPeriod={emp.extensionPeriod}
+        revisedReviewDate={emp.revisedReviewDate}
+        focusAreas={emp.focusAreas}
+        specificExpectations={emp.specificExpectations}
+        personalNote180={emp.personalNote180}
+        exitDate={emp.exitDate}
         />
         </div>
 

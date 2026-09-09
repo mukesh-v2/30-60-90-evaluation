@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer'
+import path from 'path'
 
 export function createTransporter() {
   return nodemailer.createTransport({
@@ -17,6 +18,16 @@ export const FROM_ADDRESS = `"${process.env.SMTP_FROM_NAME}" <${process.env.SMTP
 
 // ← EMAIL_CC is correctly named already, keep as-is
 export const CC_ADDRESS = process.env.EMAIL_CC || undefined
+
+// Logo is embedded via CID rather than hot-linked — the production host
+// (estep.envirocarelabs.com) is not reachable from outside the corporate
+// network, so an <img src="http://..."> logo renders blank for recipients.
+export const LOGO_CID = 'envirocare-logo'
+export const LOGO_ATTACHMENT = {
+  filename: 'envirocare-logo.png',
+  path:     path.join(process.cwd(), 'public', 'envirocare-logo.png'),
+  cid:      LOGO_CID,
+}
 
 export function validateEmailConfig(): void {
   const required = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM_EMAIL']

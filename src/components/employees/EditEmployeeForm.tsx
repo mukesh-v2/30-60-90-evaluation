@@ -60,6 +60,7 @@ interface Evaluator {
   token30:   string
   token60:   string
   token90:   string
+  token180:  string
   approvers: { name: string; email: string; approverToken?: string }[]  // ← add this
 }
 
@@ -99,6 +100,14 @@ export default function EditEmployeeForm({ employee }: { employee: any }) {
   const [evalDate90, setEvalDate90] = useState(
     resolveEvalDate(employee.evalDate90, joiningDateInput, 90)
   )
+  const [evalDate180, setEvalDate180] = useState(
+    resolveEvalDate(employee.evalDate180, joiningDateInput, 180)
+  )
+
+  // Which stages this employee should skip (30/60/90/180)
+  const [skippedPeriods, setSkippedPeriods] = useState<number[]>(employee.skippedPeriods ?? [])
+  const toggleSkip = (period: number) =>
+    setSkippedPeriods(p => p.includes(period) ? p.filter(x => x !== period) : [...p, period])
 
   // Evaluators
   const [evaluators, setEvaluators] = useState<Evaluator[]>(
@@ -109,9 +118,9 @@ export default function EditEmployeeForm({ employee }: { employee: any }) {
 )
   const updateEvaluator = (idx: number, field: string, value: string) =>
     setEvaluators(p => p.map((ev, i) => i === idx ? { ...ev, [field]: value } : ev))
-  
+
   const addEvaluator = () =>
-    setEvaluators(p => [...p, { name: '', email: '', token30: '', token60: '', token90: '', approvers: [] }])
+    setEvaluators(p => [...p, { name: '', email: '', token30: '', token60: '', token90: '', token180: '', approvers: [] }])
   const removeEvaluator = (idx: number) =>
     setEvaluators(p => p.filter((_, i) => i !== idx))
 
@@ -155,6 +164,7 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
       setEvalDate30(addUTCDays(30))
       setEvalDate60(addUTCDays(60))
       setEvalDate90(addUTCDays(90))
+      setEvalDate180(addUTCDays(180))
     } catch { /* invalid input, skip */ }
   }
 }
@@ -183,6 +193,8 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
   evalDate30,
   evalDate60,
   evalDate90,
+  evalDate180,
+  skippedPeriods,
   evaluators: evaluators.map(ev => ({
     _id:     ev._id,
     name:    ev.name,
@@ -190,6 +202,7 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
     token30: ev.token30,
     token60: ev.token60,
     token90: ev.token90,
+    token180: ev.token180,
     approvers: ev.approvers.map(ap => ({   // ← add this
     name:          ap.name,
     email:         ap.email,
@@ -210,21 +223,24 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
   }
 
   const evalPeriods = [
-    { label: '30-Day Evaluation', color: 'blue',   value: evalDate30, set: setEvalDate30 },
-    { label: '60-Day Evaluation', color: 'purple', value: evalDate60, set: setEvalDate60 },
-    { label: '90-Day Evaluation', color: 'green',  value: evalDate90, set: setEvalDate90 },
+    { period: 30,  label: '30-Day Evaluation',  color: 'blue',   value: evalDate30,  set: setEvalDate30 },
+    { period: 60,  label: '60-Day Evaluation',  color: 'purple', value: evalDate60,  set: setEvalDate60 },
+    { period: 90,  label: '90-Day Evaluation',  color: 'green',  value: evalDate90,  set: setEvalDate90 },
+    { period: 180, label: '6-Month Evaluation', color: 'teal',   value: evalDate180, set: setEvalDate180 },
   ]
 
   const colorMap: Record<string, string> = {
     blue:   'border-blue-200   bg-blue-50   text-blue-700',
     purple: 'border-purple-200 bg-purple-50 text-purple-700',
     green:  'border-green-200  bg-green-50  text-green-700',
+    teal:   'border-teal-200   bg-teal-50   text-teal-700',
   }
 
   const ringMap: Record<string, string> = {
     blue:   'focus:ring-blue-500',
     purple: 'focus:ring-purple-500',
     green:  'focus:ring-green-500',
+    teal:   'focus:ring-teal-500',
   }
 
   return (
@@ -334,11 +350,26 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
         <p className="text-sm text-gray-400 mb-4">
           Adjust evaluation due dates independently if needed.
         </p>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {evalPeriods.map(({ label, color, value, set }) => (
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          {evalPeriods.map(({ period, label, color, value, set }) => {
+            const skipped = skippedPeriods.includes(period)
+            return (
             <div key={label}
-              className={`rounded-xl border-2 p-4 transition ${value ? colorMap[color] : 'border-gray-200 bg-gray-50'}`}>
-              <p className="text-xs font-semibold camelcase tracking-wide mb-2">{label}</p>
+              className={`rounded-xl border-2 p-4 transition ${skipped ? 'border-gray-200 bg-gray-100 opacity-60' : value ? colorMap[color] : 'border-gray-200 bg-gray-50'}`}>
+              <div className="flex items-center justify-between mb-2">
+                <p className={`text-xs font-semibold camelcase tracking-wide ${skipped ? 'text-gray-400 line-through' : ''}`}>
+                  {label}
+                </p>
+                <label className="flex items-center gap-1 text-[11px] text-gray-500 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={skipped}
+                    onChange={() => toggleSkip(period)}
+                    className="rounded border-gray-300"
+                  />
+                  Skip
+                </label>
+              </div>
               <p className="text-base font-bold mb-3">{value ? toDisplayDate(value) : '—'}</p>
               <div>
                 <label className="text-xs opacity-70 mb-1 block">Edit Date</label>
@@ -346,7 +377,8 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
                   type="date"
                   value={value}
                   onChange={e => set(e.target.value)}
-                  className={`w-full px-3 py-1.5 text-sm border border-current border-opacity-30 rounded-lg bg-white bg-opacity-60 outline-none focus:ring-2 focus:border-transparent ${ringMap[color]}`}
+                  disabled={skipped}
+                  className={`w-full px-3 py-1.5 text-sm border border-current border-opacity-30 rounded-lg bg-white bg-opacity-60 outline-none focus:ring-2 focus:border-transparent disabled:opacity-40 disabled:cursor-not-allowed ${ringMap[color]}`}
                 />
               </div>
               {value && form.joiningDate && (
@@ -358,7 +390,7 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
                 </p>
               )}
             </div>
-          ))}
+          )})}
         </div>
       </div>
 
@@ -391,7 +423,7 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
 
   <div className="space-y-3">
     {evaluators.map((ev, idx) => {
-      const isExisting = !!(ev.token30 || ev.token60 || ev.token90)
+      const isExisting = !!(ev.token30 || ev.token60 || ev.token90 || ev.token180)
       return (
         <div key={idx} className={`p-4 rounded-xl border ${isExisting ? 'bg-gray-50 border-gray-200' : 'bg-blue-50 border-blue-200'}`}>
           <div className="flex items-center justify-between mb-3">

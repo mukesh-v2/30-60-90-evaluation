@@ -1,24 +1,28 @@
 'use client'
 import Link from 'next/link'
+import { motion } from 'framer-motion'
 import { calculateDaysSinceJoining, formatDate } from '@/lib/utils/dateUtils'
+import { revealItem } from '@/components/motion/Reveal'
 
 interface Props {
   employees:   any[]
   evaluations: any[]
 }
 
-function PeriodBadge({ status }: { status: 'submitted' | 'approved' | 'pending' | 'upcoming' }) {
+function PeriodBadge({ status }: { status: 'submitted' | 'approved' | 'pending' | 'upcoming' | 'skipped' }) {
   const styles = {
     submitted: 'bg-green-100 text-green-700',
     approved:  'bg-orange-100 text-orange-700',
     pending:   'bg-yellow-100 text-yellow-700',
     upcoming:  'bg-gray-100 text-gray-400',
+    skipped:   'bg-gray-100 text-gray-400 italic',
   }
   const labels = {
     submitted: 'Done',
     approved:  'Approved',
     pending:   'Pending',
     upcoming:  '—',
+    skipped:   'Skipped',
   }
   return (
     <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${styles[status]}`}>
@@ -50,9 +54,10 @@ export default function EmployeeTable({ employees, evaluations }: Props) {
     )
   }
 
-  const getStatus = (empId: string, period: number, days: number) => {
+  const getStatus = (emp: any, period: number, days: number) => {
+    if (emp.skippedPeriods?.includes(period)) return 'skipped'
     if (days < period - 5) return 'upcoming'
-    const eval_ = evaluations.find(e => e.employeeId === empId && e.period === period)
+    const eval_ = evaluations.find(e => e.employeeId === emp._id && e.period === period)
     if (!eval_) return 'upcoming'
     if (eval_.status === 'approved')  return 'approved'
     if (eval_.status === 'submitted') return 'submitted'
@@ -72,52 +77,39 @@ export default function EmployeeTable({ employees, evaluations }: Props) {
               <th className="text-center px-4 py-3 font-medium text-gray-600">30-Day</th>
               <th className="text-center px-4 py-3 font-medium text-gray-600">60-Day</th>
               <th className="text-center px-4 py-3 font-medium text-gray-600">90-Day</th>
+              <th className="text-center px-4 py-3 font-medium text-gray-600">180-Day</th>
               <th className="text-center px-4 py-3 font-medium text-gray-600">HR Decision</th>
               <th className="px-4 py-3"></th>
             </tr>
           </thead>
-          <tbody>
+          <motion.tbody
+            initial="hidden"
+            animate="show"
+            variants={{ hidden: {}, show: { transition: { staggerChildren: 0.035 } } }}
+          >
             {employees.map(emp => {
               const days    = calculateDaysSinceJoining(emp.joiningDate)
               const isExited = emp.exited === true
 
               return (
-                <tr
+                <motion.tr
                   key={emp._id}
-                  className="border-b border-gray-50 transition"
-                  style={
-                    isExited
-                      ? { backgroundColor: '#fff5f5' }
-                      : undefined
-                  }
-                  onMouseEnter={e => {
-                    if (!isExited) (e.currentTarget as HTMLElement).style.backgroundColor = '#f9fafb'
-                  }}
-                  onMouseLeave={e => {
-                    if (!isExited) (e.currentTarget as HTMLElement).style.backgroundColor = ''
-                  }}
+                  variants={revealItem}
+                  className={`border-b border-gray-50 transition-colors ${
+                    isExited ? 'bg-red-50/60' : 'hover:bg-gray-50'
+                  }`}
                 >
                   {/* Employee Name + Code + Exited badge */}
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2 flex-wrap">
                       <div>
-                        <p
-                          className="font-medium"
-                          style={{ color: isExited ? '#dc2626' : '#111827' }}
-                        >
+                        <p className={`font-medium ${isExited ? 'text-red-600' : 'text-gray-900'}`}>
                           {emp.name}
                         </p>
                         <p className="text-xs text-gray-400">{emp.employeeCode}</p>
                       </div>
                       {isExited && (
-                        <span
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold"
-                          style={{
-                            backgroundColor: '#fee2e2',
-                            color:           '#dc2626',
-                            border:          '1px solid #fecaca',
-                          }}
-                        >
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-600 border border-red-200">
                           <IconLogOut />
                           Exited
                           {emp.exitDate && (
@@ -132,38 +124,40 @@ export default function EmployeeTable({ employees, evaluations }: Props) {
                     </div>
                   </td>
 
-                  <td className="px-4 py-4" style={{ color: isExited ? '#ef4444' : '#4b5563' }}>
+                  <td className={`px-4 py-4 ${isExited ? 'text-red-400' : 'text-gray-600'}`}>
                     {emp.department}
                   </td>
 
-                  <td className="px-4 py-4" style={{ color: isExited ? '#ef4444' : '#4b5563' }}>
+                  <td className={`px-4 py-4 ${isExited ? 'text-red-400' : 'text-gray-600'}`}>
                     {formatDate(emp.joiningDate)}
                   </td>
 
                   <td className="px-4 py-4">
                     <span
-                      className="font-semibold"
-                      style={{
-                        color: isExited ? '#ef4444' : days > 90 ? '#9ca3af' : '#2b57a5',
-                      }}
+                      className={`font-semibold ${
+                        isExited ? 'text-red-400' : days > 90 ? 'text-gray-400' : 'text-[#2b57a5]'
+                      }`}
                     >
                       {days}
                     </span>
                   </td>
 
                   {/* Period badges — dimmed when exited */}
-                  <td className="px-4 py-4 text-center" style={{ opacity: isExited ? 0.45 : 1 }}>
-                    <PeriodBadge status={getStatus(emp._id, 30, days)} />
+                  <td className={`px-4 py-4 text-center ${isExited ? 'opacity-45' : ''}`}>
+                    <PeriodBadge status={getStatus(emp, 30, days)} />
                   </td>
-                  <td className="px-4 py-4 text-center" style={{ opacity: isExited ? 0.45 : 1 }}>
-                    <PeriodBadge status={getStatus(emp._id, 60, days)} />
+                  <td className={`px-4 py-4 text-center ${isExited ? 'opacity-45' : ''}`}>
+                    <PeriodBadge status={getStatus(emp, 60, days)} />
                   </td>
-                  <td className="px-4 py-4 text-center" style={{ opacity: isExited ? 0.45 : 1 }}>
-                    <PeriodBadge status={getStatus(emp._id, 90, days)} />
+                  <td className={`px-4 py-4 text-center ${isExited ? 'opacity-45' : ''}`}>
+                    <PeriodBadge status={getStatus(emp, 90, days)} />
+                  </td>
+                  <td className={`px-4 py-4 text-center ${isExited ? 'opacity-45' : ''}`}>
+                    <PeriodBadge status={getStatus(emp, 180, days)} />
                   </td>
 
                   {/* HR Decision */}
-                  <td className="px-4 py-4 text-center" style={{ opacity: isExited ? 0.45 : 1 }}>
+                  <td className={`px-4 py-4 text-center ${isExited ? 'opacity-45' : ''}`}>
                     {emp.hrDecision === 'continue_probation' ? (
                       <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">
                         Continue
@@ -181,16 +175,17 @@ export default function EmployeeTable({ employees, evaluations }: Props) {
                   <td className="px-4 py-4">
                     <Link
                       href={`/employees/${emp._id}`}
-                      className="text-xs font-medium transition hover:underline"
-                      style={{ color: isExited ? '#ef4444' : '#2b57a5' }}
+                      className={`text-xs font-medium transition hover:underline ${
+                        isExited ? 'text-red-400' : 'text-[#2b57a5]'
+                      }`}
                     >
                       View &rarr;
                     </Link>
                   </td>
-                </tr>
+                </motion.tr>
               )
             })}
-          </tbody>
+          </motion.tbody>
         </table>
       </div>
     </div>

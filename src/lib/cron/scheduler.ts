@@ -6,14 +6,15 @@ import { calculateDaysSinceJoining, getEvaluationPeriodForDay } from '@/lib/util
 import { sendEvaluationMail } from '@/lib/email/sendEvaluationMail'
 import { sendCheckInEmail } from '@/lib/email/sendCheckInEmail'
 
-const CHECK_IN_DAY_MAP: Record<number, 30 | 60 | 90> = {
-  25: 30,
-  55: 60,
-  85: 90,
+const CHECK_IN_DAY_MAP: Record<number, 30 | 60 | 90 | 180> = {
+  25:  30,
+  55:  60,
+  85:  90,
+  160: 180,
 }
 
-const isCheckInDayTrigger = (n: number): n is 25 | 55 | 85 =>
-  n === 25 || n === 55 || n === 85
+const isCheckInDayTrigger = (n: number): n is 25 | 55 | 85 | 160 =>
+  n === 25 || n === 55 || n === 85 || n === 160
 
 export async function runEvaluationScheduler(): Promise<void> {
   console.log(`\n[${new Date().toISOString()}] ▶ Running evaluation scheduler...`)
@@ -29,8 +30,8 @@ export async function runEvaluationScheduler(): Promise<void> {
     const daysSinceJoining = calculateDaysSinceJoining(employee.joiningDate)
     const period           = getEvaluationPeriodForDay(daysSinceJoining)
 
-    // ── Evaluator email flow (day 30 / 60 / 90) ───────────────────
-    if (period) {                                                        // ← if, not continue
+    // ── Evaluator email flow (day 30 / 60 / 90 / 180) ───────────────────
+    if (period && !employee.skippedPeriods?.includes(period)) {          // ← if, not continue
       console.log(`  → ${employee.name} | Day ${daysSinceJoining} | Period: ${period}-day`)
 
       for (const evaluator of employee.evaluators) {
@@ -54,9 +55,10 @@ export async function runEvaluationScheduler(): Promise<void> {
         }
 
         const tokenMap: Record<number, string> = {
-          30: evaluator.token30,
-          60: evaluator.token60,
-          90: evaluator.token90,
+          30:  evaluator.token30,
+          60:  evaluator.token60,
+          90:  evaluator.token90,
+          180: evaluator.token180,
         }
         const token = tokenMap[period]
         if (!token) {
@@ -109,7 +111,7 @@ export async function runEvaluationScheduler(): Promise<void> {
     if (isCheckInDayTrigger(daysSinceJoining) && employee.employeeEmail) {
     const checkInPeriod = CHECK_IN_DAY_MAP[daysSinceJoining]            // ← inside loop, after if block
 
-    if (checkInPeriod && employee.employeeEmail) {
+    if (checkInPeriod && employee.employeeEmail && !employee.skippedPeriods?.includes(checkInPeriod)) {
   const checkInAlreadySent = await EmailLog.findOne({
     employeeId:    employee._id.toString(),
     emailType:     'employee-checkin',

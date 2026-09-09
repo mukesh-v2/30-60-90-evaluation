@@ -1,4 +1,4 @@
-import { createTransporter, FROM_ADDRESS, CC_ADDRESS } from '@/lib/email/transporter'
+import { createTransporter, FROM_ADDRESS, CC_ADDRESS, LOGO_ATTACHMENT } from '@/lib/email/transporter'
 
 interface ApproverEmailPayload {
   to:            string
@@ -6,21 +6,23 @@ interface ApproverEmailPayload {
   employeeName:  string
   employeeCode:  string
   evaluatorName: string
-  period:        30 | 60 | 90
+  period:        30 | 60 | 90 | 180
   approverToken: string
   baseUrl:       string
 }
 
 const PERIOD_LABEL: Record<number, string> = {
-  30: 'One Month (30-Day)',
-  60: 'Two Month (60-Day)',
-  90: 'Three Month (90-Day)',
+  30:  'One Month (30-Day)',
+  60:  'Two Month (60-Day)',
+  90:  'Three Month (90-Day)',
+  180: 'Six Month (180-Day)',
 }
 
 const PERIOD_COLOR: Record<number, { banner: string; accent: string; bg: string; border: string; label: string }> = {
-  30: { banner: 'linear-gradient(135deg,#1e40af 0%,#2b57a5 100%)', accent: '#2b57a5', bg: '#eff6ff', border: '#bfdbfe', label: '#1e40af' },
-  60: { banner: 'linear-gradient(135deg,#6b21a8 0%,#7c3aed 100%)', accent: '#7c3aed', bg: '#faf5ff', border: '#e9d5ff', label: '#6b21a8' },
-  90: { banner: 'linear-gradient(135deg,#14532d 0%,#059669 100%)', accent: '#059669', bg: '#f0fdf4', border: '#bbf7d0', label: '#14532d' },
+  30:  { banner: 'linear-gradient(135deg,#1e40af 0%,#2b57a5 100%)', accent: '#2b57a5', bg: '#eff6ff', border: '#bfdbfe', label: '#1e40af' },
+  60:  { banner: 'linear-gradient(135deg,#6b21a8 0%,#7c3aed 100%)', accent: '#7c3aed', bg: '#faf5ff', border: '#e9d5ff', label: '#6b21a8' },
+  90:  { banner: 'linear-gradient(135deg,#14532d 0%,#059669 100%)', accent: '#059669', bg: '#f0fdf4', border: '#bbf7d0', label: '#14532d' },
+  180: { banner: 'linear-gradient(135deg,#0f766e 0%,#14b8a6 100%)', accent: '#0f766e', bg: '#f0fdfa', border: '#99f6e4', label: '#0f766e' },
 }
 
 export async function sendApproverEmail(payload: ApproverEmailPayload) {
@@ -44,7 +46,7 @@ export async function sendApproverEmail(payload: ApproverEmailPayload) {
   style="background:linear-gradient(135deg,#eef3fc 0%,#e8f5e6 100%);padding:32px 0;">
   <tr><td align="center" style="padding:0 16px;">
 
-    <img src="http://estep.envirocarelabs.com/envirocare-logo.png"
+    <img src="cid:envirocare-logo"
          alt="Envirocare Labs" width="300" height="80"/>
 
     <p style="margin:8px 0 4px;font-size:26px;font-weight:bold;letter-spacing:2px;line-height:1;">
@@ -119,7 +121,7 @@ export async function sendApproverEmail(payload: ApproverEmailPayload) {
                          text-transform:camelcase;letter-spacing:0.5px;">Evaluation Journey</p>
               <table width="100%" cellpadding="0" cellspacing="0">
                 <tr>
-                  <td width="33%" style="text-align:center;">
+                  <td width="25%" style="text-align:center;">
                     <div style="display:inline-block;width:32px;height:32px;border-radius:50%;
                       background:${payload.period >= 30 ? '#2b57a5' : '#e2e8f0'};
                       line-height:32px;font-size:12px;font-weight:700;
@@ -129,7 +131,7 @@ export async function sendApproverEmail(payload: ApproverEmailPayload) {
                       Day 30${payload.period > 30 ? ' ✓' : ' ← Now'}
                     </p>
                   </td>
-                  <td width="33%" style="text-align:center;">
+                  <td width="25%" style="text-align:center;">
                     <div style="display:inline-block;width:32px;height:32px;border-radius:50%;
                       background:${payload.period >= 60 ? '#7c3aed' : '#e2e8f0'};
                       line-height:32px;font-size:12px;font-weight:700;
@@ -139,14 +141,24 @@ export async function sendApproverEmail(payload: ApproverEmailPayload) {
                       Day 60${payload.period === 60 ? ' ← Now' : payload.period > 60 ? ' ✓' : ''}
                     </p>
                   </td>
-                  <td width="33%" style="text-align:center;">
+                  <td width="25%" style="text-align:center;">
                     <div style="display:inline-block;width:32px;height:32px;border-radius:50%;
-                      background:${payload.period === 90 ? '#059669' : '#e2e8f0'};
+                      background:${payload.period >= 90 ? '#059669' : '#e2e8f0'};
                       line-height:32px;font-size:12px;font-weight:700;
-                      color:${payload.period === 90 ? '#fff' : '#94a3b8'};">90</div>
+                      color:${payload.period >= 90 ? '#fff' : '#94a3b8'};">90</div>
                     <p style="margin:6px 0 0;font-size:11px;font-weight:600;
-                      color:${payload.period === 90 ? '#059669' : '#94a3b8'};">
-                      Day 90${payload.period === 90 ? ' ← Now' : ''}
+                      color:${payload.period === 90 ? '#059669' : payload.period > 90 ? '#60ae56' : '#94a3b8'};">
+                      Day 90${payload.period === 90 ? ' ← Now' : payload.period > 90 ? ' ✓' : ''}
+                    </p>
+                  </td>
+                  <td width="25%" style="text-align:center;">
+                    <div style="display:inline-block;width:32px;height:32px;border-radius:50%;
+                      background:${payload.period === 180 ? '#0f766e' : '#e2e8f0'};
+                      line-height:32px;font-size:12px;font-weight:700;
+                      color:${payload.period === 180 ? '#fff' : '#94a3b8'};">180</div>
+                    <p style="margin:6px 0 0;font-size:11px;font-weight:600;
+                      color:${payload.period === 180 ? '#0f766e' : '#94a3b8'};">
+                      Day 180${payload.period === 180 ? ' ← Now' : ''}
                     </p>
                   </td>
                 </tr>
@@ -211,5 +223,6 @@ export async function sendApproverEmail(payload: ApproverEmailPayload) {
     cc:      CC_ADDRESS,
     subject: `Action Required: Review ${payload.employeeName}'s ${PERIOD_LABEL[payload.period]} Evaluation`,
     html,
+    attachments: [LOGO_ATTACHMENT],
   })
 }

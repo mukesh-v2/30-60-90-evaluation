@@ -19,6 +19,8 @@ interface Employee {
   evalDate30?: string
   evalDate60?: string
   evalDate90?: string
+  evalDate180?: string
+  skippedPeriods?: number[]
 }
 
 interface Props {
@@ -48,9 +50,10 @@ export default function EvaluationTimeline({ employee, evaluators, evaluations }
 
   const joining   = new Date(employee.joiningDate)
   const today     = new Date(); today.setHours(0, 0, 0, 0)
+  const skipped   = employee.skippedPeriods ?? []
 
-  const getEvalDate = (period: 30 | 60 | 90): Date => {
-    const stored = { 30: employee.evalDate30, 60: employee.evalDate60, 90: employee.evalDate90 }[period]
+  const getEvalDate = (period: 30 | 60 | 90 | 180): Date => {
+    const stored = { 30: employee.evalDate30, 60: employee.evalDate60, 90: employee.evalDate90, 180: employee.evalDate180 }[period]
     if (stored) {
       const d = new Date(stored)
       if (!isNaN(d.getTime())) return d
@@ -60,11 +63,12 @@ export default function EvaluationTimeline({ employee, evaluators, evaluations }
     return d
   }
 
-  const date30 = getEvalDate(30)
-  const date60 = getEvalDate(60)
-  const date90 = getEvalDate(90)
+  const date30  = getEvalDate(30)
+  const date60  = getEvalDate(60)
+  const date90  = getEvalDate(90)
+  const date180 = getEvalDate(180)
 
-  const totalDays = Math.max(daysBetween(joining, date90), 1)
+  const totalDays = Math.max(daysBetween(joining, date180), 1)
   const todayDays = daysBetween(joining, today)
   const todayPct  = Math.min(Math.max((todayDays / totalDays) * 100, 0), 100)
   const pct = (date: Date) =>
@@ -90,9 +94,10 @@ export default function EvaluationTimeline({ employee, evaluators, evaluations }
   }
 
   const nodes = [
-    { period: 30, date: date30, pct: pct(date30), status: getStatus(30) },
-    { period: 60, date: date60, pct: pct(date60), status: getStatus(60) },
-    { period: 90, date: date90, pct: 100,          status: getStatus(90) },
+    { period: 30,  date: date30,  pct: pct(date30),  status: getStatus(30)  },
+    { period: 60,  date: date60,  pct: pct(date60),  status: getStatus(60)  },
+    { period: 90,  date: date90,  pct: pct(date90),  status: getStatus(90)  },
+    { period: 180, date: date180, pct: 100,          status: getStatus(180) },
   ]
 
   return (
@@ -175,14 +180,15 @@ export default function EvaluationTimeline({ employee, evaluators, evaluations }
 
     {/* ── Nodes ── */}
     {nodes.map(({ period, date, pct: nodePct, status }, i) => {
-      const isDue       = todayDays >= daysBetween(joining, date)
+      const isSkipped   = skipped.includes(period)
+      const isDue       = !isSkipped && todayDays >= daysBetween(joining, date)
       const isOverdue   = isDue && !status.allDone
-      const isSubmitted = status.allDone
+      const isSubmitted = !isSkipped && status.allDone
 
-      const bgColor     = isSubmitted ? 'bg-green-500' : isOverdue ? 'bg-orange-500' : isDue ? 'bg-orange-400' : 'bg-gray-300'
-      const shadowColor = isSubmitted ? 'shadow-green-200' : isOverdue ? 'shadow-orange-200' : 'shadow-gray-200'
-      const ringColor   = isSubmitted ? 'ring-green-100'   : isOverdue ? 'ring-orange-100'   : 'ring-gray-100'
-      const labelColor  = isSubmitted ? 'text-green-600'   : isOverdue ? 'text-orange-500'   : 'text-gray-400'
+      const bgColor     = isSkipped ? 'bg-gray-200' : isSubmitted ? 'bg-green-500' : isOverdue ? 'bg-orange-500' : isDue ? 'bg-orange-400' : 'bg-gray-300'
+      const shadowColor = isSkipped ? 'shadow-gray-100' : isSubmitted ? 'shadow-green-200' : isOverdue ? 'shadow-orange-200' : 'shadow-gray-200'
+      const ringColor   = isSkipped ? 'ring-gray-50' : isSubmitted ? 'ring-green-100'   : isOverdue ? 'ring-orange-100'   : 'ring-gray-100'
+      const labelColor  = isSkipped ? 'text-gray-400' : isSubmitted ? 'text-green-600'   : isOverdue ? 'text-orange-500'   : 'text-gray-400'
 
       return (
         <div
@@ -223,10 +229,16 @@ export default function EvaluationTimeline({ employee, evaluators, evaluations }
   }}
 >
   <p className="text-xs font-semibold text-gray-700 mt-2">{period}-Day</p>
-  <p className="text-xs text-gray-400 mt-0.5">{fmt(date)}</p>
-  <p className={`text-xs font-medium mt-0.5 ${labelColor}`}>
-    {status.submitted}/{status.total} submitted
-  </p>
+  {isSkipped ? (
+    <p className="text-xs font-medium mt-0.5 text-gray-400 italic">Skipped</p>
+  ) : (
+    <>
+      <p className="text-xs text-gray-400 mt-0.5">{fmt(date)}</p>
+      <p className={`text-xs font-medium mt-0.5 ${labelColor}`}>
+        {status.submitted}/{status.total} submitted
+      </p>
+    </>
+  )}
 </div>
         </div>
       )
@@ -246,9 +258,12 @@ export default function EvaluationTimeline({ employee, evaluators, evaluations }
             <span className="w-2.5 h-2.5 rounded-full bg-gray-300 inline-block" />Upcoming
           </span>
           <span className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-gray-200 inline-block" />Skipped
+          </span>
+          <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block" />
             Today · Day {todayDays}
-            {todayDays < 0 ? ' (before joining)' : todayDays > totalDays ? ' (past 90 days)' : ''}
+            {todayDays < 0 ? ' (before joining)' : todayDays > totalDays ? ' (past 180 days)' : ''}
           </span>
         </div>
       </div>

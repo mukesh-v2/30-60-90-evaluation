@@ -1,16 +1,16 @@
 import fs from 'fs'
 import path from 'path'
-import { createTransporter, CC_ADDRESS } from './transporter'
+import { createTransporter, CC_ADDRESS, LOGO_ATTACHMENT } from './transporter'
 
 interface CheckInEmailPayload {
   employeeName: string
   employeeEmail: string
-  period: 30 | 60 | 90
-  dayTrigger: 25 | 55 | 85
+  period: 30 | 60 | 90 | 180
+  dayTrigger: 25 | 55 | 85 | 160
 }
 
 
-const CONTENT: Record<30 | 60 | 90, { subject: string; heading: string; body: string; closing: string }> = {
+const CONTENT: Record<30 | 60 | 90 | 180, { subject: string; heading: string; body: string; closing: string }> = {
   30: {
     subject: 'eSTEP Check-In: 30 Day Evaluation',
     heading: 'Your 30-Day Check-In is Around the Corner',
@@ -36,6 +36,14 @@ const CONTENT: Record<30 | 60 | 90, { subject: string; heading: string; body: st
            This is your moment to consolidate your growth and step forward with confidence.`,
     closing: `We're excited to see your continued success.`,
   },
+  // Placeholder pending the user's final 6-month check-in copy
+  180: {
+    subject: 'eSTEP Check-In: 6 Month Evaluation',
+    heading: 'Your 6-Month Check-In is Around the Corner',
+    body: `You've reached your 6-month milestone — time for your eSTEP check-in.<br/><br/>
+           Reflect on your achievements, identify key learnings, and align on the path ahead.`,
+    closing: `We're excited to see your continued success.`,
+  },
 }
 
 export async function sendCheckInEmail(payload: CheckInEmailPayload): Promise<void> {
@@ -57,7 +65,7 @@ export async function sendCheckInEmail(payload: CheckInEmailPayload): Promise<vo
   <tr><td align="center" style="padding:0 16px;">
 
     <!-- Logo outside card -->
-    <img src="http://estep.envirocarelabs.com/envirocare-logo.png" alt="Envirocare Labs" width="300" height="80"/>
+    <img src="cid:envirocare-logo" alt="Envirocare Labs" width="300" height="80"/>
 
     <!-- eSTEP brand title -->
     <p style="margin:8px 0 4px;font-size:26px;font-weight:bold;letter-spacing:2px;line-height:1;">
@@ -99,8 +107,8 @@ export async function sendCheckInEmail(payload: CheckInEmailPayload): Promise<vo
                          text-transform:camelcase;letter-spacing:0.5px;">Your Journey Progress</p>
               <table width="100%" cellpadding="0" cellspacing="0">
                 <tr>
-                  ${[30, 60, 90].map(p => `
-                  <td width="33%" style="text-align:center;">
+                  ${[30, 60, 90, 180].map(p => `
+                  <td width="25%" style="text-align:center;">
                     <div style="display:inline-block;width:32px;height:32px;border-radius:50%;
                       background:${p <= payload.period ? '#60ae56' : '#e2e8f0'};
                       line-height:32px;font-size:12px;font-weight:700;
@@ -154,5 +162,6 @@ export async function sendCheckInEmail(payload: CheckInEmailPayload): Promise<vo
     cc: CC_ADDRESS,
     subject,
     html,
+    attachments: [LOGO_ATTACHMENT],
   })
 }

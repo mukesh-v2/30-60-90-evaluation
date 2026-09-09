@@ -1,9 +1,11 @@
 import { generateReminder30Template } from './templates/reminder30'
 import { generateReminder60Template } from './templates/reminder60'
 import { generateReminder90Template } from './templates/reminder90'
+import { generateReminder180Template } from './templates/reminder180'
 import { formatDate } from '@/lib/utils/dateUtils'
+import { REMINDER_DAYS } from '@/lib/utils/constants'
 import EmailLog from '@/models/EmailLog'
-import { createTransporter, FROM_ADDRESS, CC_ADDRESS } from '@/lib/email/transporter'
+import { createTransporter, FROM_ADDRESS, CC_ADDRESS, LOGO_ATTACHMENT } from '@/lib/email/transporter'
 
 interface SendMailParams {
   employeeId: string
@@ -14,7 +16,7 @@ interface SendMailParams {
   evaluatorName: string
   evaluatorEmail: string
   evaluatorToken: string
-  period: 30 | 60 | 90
+  period: 30 | 60 | 90 | 180
   dayTrigger: number
 }
 
@@ -32,7 +34,8 @@ export async function sendEvaluationMail(params: SendMailParams): Promise<boolea
   }
 
   const evaluationLink = `${process.env.APP_BASE_URL}/evaluate/${evaluatorToken}`
-  const isFinalReminder = dayTrigger === period
+  const finalReminderDay = REMINDER_DAYS[period][REMINDER_DAYS[period].length - 1]
+  const isFinalReminder = dayTrigger === finalReminderDay
 
   const templateData = {
     evaluatorName, employeeName, employeeCode, department,
@@ -41,9 +44,10 @@ export async function sendEvaluationMail(params: SendMailParams): Promise<boolea
   }
 
   const templateMap = {
-    30: generateReminder30Template,
-    60: generateReminder60Template,
-    90: generateReminder90Template,
+    30:  generateReminder30Template,
+    60:  generateReminder60Template,
+    90:  generateReminder90Template,
+    180: generateReminder180Template,
   }
 
   const emailContent = templateMap[period](templateData)
@@ -56,6 +60,7 @@ await transporter.sendMail({
   cc:      CC_ADDRESS,         // ← uses EMAIL_CC, now guaranteed to be same var
   subject: emailContent.subject,
   html:    emailContent.html,
+  attachments: [LOGO_ATTACHMENT],
 })
 
     await EmailLog.create({ employeeId, evaluatorEmail, period, dayTrigger, sentAt: new Date(), status: 'sent' })

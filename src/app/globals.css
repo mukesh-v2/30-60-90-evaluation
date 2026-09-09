@@ -10,19 +10,27 @@
   --color-primary-500: #2b57a5;
   --color-primary-600: #2b57a5;
   --color-primary-700: #1e3f7a;
+
+  /* design-system/estep/MASTER.md — accent reserved for one standout CTA per screen */
+  --color-accent:      #ea580c;
+  --color-accent-hover: #c2410c;
+
+  /* "Minimal Swiss" pairing — single family, heading + body */
+  --font-sans: var(--font-inter);
 }
 
 @layer base {
   body {
-    @apply bg-gray-50 text-gray-900 antialiased;
+    @apply bg-[#f8fafc] text-gray-900 antialiased font-sans;
   }
 }
 
 @layer components {
-  .card          { @apply bg-white rounded-xl shadow-sm border border-gray-100 p-6; }
-  .btn-primary   { @apply bg-[#2b57a5] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#1e3f7a] transition disabled:opacity-50; }
-  .btn-secondary { @apply bg-white text-gray-700 px-4 py-2 rounded-lg font-medium border border-gray-300 hover:bg-gray-50 transition; }
-  .btn-danger    { @apply bg-red-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-700 transition; }
+  .card          { @apply bg-white rounded-xl shadow-sm border border-gray-200 p-6 transition-shadow hover:shadow-md; }
+  .btn-primary   { @apply bg-[#2b57a5] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#1e3f7a] transition disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed; }
+  .btn-secondary { @apply bg-white text-gray-700 px-4 py-2 rounded-lg font-medium border border-gray-300 hover:bg-gray-50 transition cursor-pointer; }
+  .btn-accent    { @apply bg-accent text-white px-4 py-2 rounded-lg font-medium hover:bg-accent-hover transition cursor-pointer; }
+  .btn-danger    { @apply bg-red-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-700 transition cursor-pointer; }
   .form-label    { @apply block text-sm font-medium text-gray-700 mb-1; }
   .form-input    { @apply w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#2b57a5] focus:border-transparent outline-none text-sm; }
   .form-error    { @apply text-red-600 text-xs mt-1; }

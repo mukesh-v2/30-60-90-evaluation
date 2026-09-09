@@ -47,14 +47,14 @@ export default function EmployeeForm() {
 })
   const [waUrl, setWaUrl] = useState<string | null>(null)
 
- const [leaves, setLeaves] = useState({ month1: 0, month2: 0, month3: 0, total: 0, remark: '' })
- const [late,   setLate]   = useState({ month1: 0, month2: 0, month3: 0, total: 0, remark: '' })
+ const [leaves, setLeaves] = useState({ month1: 0, month2: 0, month3: 0, month4: 0, month5: 0, month6: 0, total: 0, remark: '' })
+ const [late,   setLate]   = useState({ month1: 0, month2: 0, month3: 0, month4: 0, month5: 0, month6: 0, total: 0, remark: '' })
 
  const updateLeaves = (field: string, value: string) => {
   setLeaves(p => {
     const updated = { ...p, [field]: field === 'remark' ? value : (Number(value) || 0) }
     if (field !== 'total' && field !== 'remark') {
-      updated.total = updated.month1 + updated.month2 + updated.month3
+      updated.total = updated.month1 + updated.month2 + updated.month3 + updated.month4 + updated.month5 + updated.month6
     }
     return updated
   })
@@ -64,7 +64,7 @@ const updateLate = (field: string, value: string) => {
   setLate(p => {
     const updated = { ...p, [field]: field === 'remark' ? value : (Number(value) || 0) }
     if (field !== 'total' && field !== 'remark') {
-      updated.total = updated.month1 + updated.month2 + updated.month3
+      updated.total = updated.month1 + updated.month2 + updated.month3 + updated.month4 + updated.month5 + updated.month6
     }
     return updated
   })
@@ -83,6 +83,12 @@ function getMonthLabel(joiningDate: string, offset: number): string {
   const [evalDate30, setEvalDate30] = useState('')
   const [evalDate60, setEvalDate60] = useState('')
   const [evalDate90, setEvalDate90] = useState('')
+  const [evalDate180, setEvalDate180] = useState('')
+
+  // Which stages this employee should skip (30/60/90/180)
+  const [skippedPeriods, setSkippedPeriods] = useState<number[]>([])
+  const toggleSkip = (period: number) =>
+    setSkippedPeriods(p => p.includes(period) ? p.filter(x => x !== period) : [...p, period])
 
   const [evaluators, setEvaluators] = useState<EvaluatorInput[]>([
   { name: '', email: '', approvers: [] }   // ← approvers nested inside
@@ -93,12 +99,14 @@ function getMonthLabel(joiningDate: string, offset: number): string {
       setEvalDate30('')
       setEvalDate60('')
       setEvalDate90('')
+      setEvalDate180('')
       return
     }
     const joining = parseISO(form.joiningDate)
     setEvalDate30(toInputDate(addDays(joining, 30)))
     setEvalDate60(toInputDate(addDays(joining, 60)))
     setEvalDate90(toInputDate(addDays(joining, 90)))
+    setEvalDate180(toInputDate(addDays(joining, 180)))
   }, [form.joiningDate])
 
   const update = (field: string, value: string) =>
@@ -152,6 +160,8 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
   evalDate30,
   evalDate60,
   evalDate90,
+  evalDate180,
+  skippedPeriods,
   leavesAvailed: leaves,   // ← now object
   lateMarks:     late,     // ← now object
 }
@@ -175,21 +185,24 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
   }
 
   const evalPeriods = [
-    { label: '30-Day Evaluation',  color: 'blue',   value: evalDate30, set: setEvalDate30 },
-    { label: '60-Day Evaluation',  color: 'purple', value: evalDate60, set: setEvalDate60 },
-    { label: '90-Day Evaluation',  color: 'green',  value: evalDate90, set: setEvalDate90 },
+    { period: 30, label: '30-Day Evaluation',  color: 'blue',   value: evalDate30,  set: setEvalDate30 },
+    { period: 60, label: '60-Day Evaluation',  color: 'purple', value: evalDate60,  set: setEvalDate60 },
+    { period: 90, label: '90-Day Evaluation',  color: 'green',  value: evalDate90,  set: setEvalDate90 },
+    { period: 180, label: '6-Month Evaluation', color: 'teal',   value: evalDate180, set: setEvalDate180 },
   ]
 
   const colorMap: Record<string, string> = {
     blue:   'border-blue-200   bg-blue-50   text-blue-700',
     purple: 'border-purple-200 bg-purple-50 text-purple-700',
     green:  'border-green-200  bg-green-50  text-green-700',
+    teal:   'border-teal-200   bg-teal-50   text-teal-700',
   }
 
   const ringMap: Record<string, string> = {
     blue:   'focus:ring-blue-500',
     purple: 'focus:ring-purple-500',
     green:  'focus:ring-green-500',
+    teal:   'focus:ring-teal-500',
   }
 
   return (
@@ -306,13 +319,26 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
             : 'Select a joining date above to auto-fill evaluation dates.'}
         </p>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {evalPeriods.map(({ label, color, value, set }) => (
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          {evalPeriods.map(({ period, label, color, value, set }) => {
+            const skipped = skippedPeriods.includes(period)
+            return (
             <div key={label}
-              className={`rounded-xl border-2 p-4 transition ${value ? colorMap[color] : 'border-gray-200 bg-gray-50'}`}>
-                <p className={`text-xs font-semibold camelcase tracking-wide mb-2 ${value ? '' : 'text-gray-400'}`}>
-                {label}
-              </p>
+              className={`rounded-xl border-2 p-4 transition ${skipped ? 'border-gray-200 bg-gray-100 opacity-60' : value ? colorMap[color] : 'border-gray-200 bg-gray-50'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <p className={`text-xs font-semibold camelcase tracking-wide ${skipped ? 'text-gray-400 line-through' : value ? '' : 'text-gray-400'}`}>
+                    {label}
+                  </p>
+                  <label className="flex items-center gap-1 text-[11px] text-gray-500 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={skipped}
+                      onChange={() => toggleSkip(period)}
+                      className="rounded border-gray-300"
+                    />
+                    Skip
+                  </label>
+                </div>
 
               {/* Display date in readable format */}
               <p className="text-base font-bold mb-3">
@@ -326,7 +352,7 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
                   type="date"
                   value={value}
                   onChange={e => set(e.target.value)}
-                  disabled={!form.joiningDate}
+                  disabled={!form.joiningDate || skipped}
                   className={`w-full px-3 py-1.5 text-sm border border-current border-opacity-30 rounded-lg bg-white bg-opacity-60 outline-none focus:ring-2 focus:border-transparent disabled:opacity-40 disabled:cursor-not-allowed ${ringMap[color]}`}
                 />
               </div>
@@ -341,7 +367,7 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
                 </p>
               )}
             </div>
-          ))}
+          )})}
         </div>
       </div>
 
@@ -364,7 +390,7 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
       <thead>
         <tr className="bg-gray-50 rounded-lg">
           <th className="text-left px-4 py-2.5 font-medium text-gray-500 w-36 rounded-l-lg">Metric</th>
-          {[0, 1, 2].map(i => (
+          {[0, 1, 2, 3, 4, 5].map(i => (
             <th key={i} className="text-center px-4 py-2.5 font-medium text-gray-500">
               {getMonthLabel(form.joiningDate, i)}
             </th>
@@ -386,7 +412,7 @@ const updateApprover = (evIdx: number, apIdx: number, field: string, value: stri
                 {label}
               </span>
             </td>
-            {(['month1', 'month2', 'month3'] as const).map(key => (
+            {(['month1', 'month2', 'month3', 'month4', 'month5', 'month6'] as const).map(key => (
               <td key={key} className="px-4 py-3 text-center">
                 <input
                   type="number" min="0"

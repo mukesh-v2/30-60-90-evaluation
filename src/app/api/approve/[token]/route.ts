@@ -43,7 +43,7 @@ export async function POST(
   }
   if (!approver || !evaluator) return NextResponse.json({ error: 'Invalid token' }, { status: 404 })
 
-  const { approverComments, evaluationIds } = await req.json()
+  const { approverComments, evaluationIds, additionalResponses } = await req.json()
   if (!approverComments?.trim()) {
     return NextResponse.json({ error: 'Comments are required' }, { status: 400 })
   }
@@ -103,6 +103,8 @@ export async function POST(
           approverEmail:    approver.email,
           approverComments: approverComments.trim(),
           approvedAt:       now,
+          // 180-day only
+          ...(ev.period === 180 && additionalResponses ? { additionalResponses } : {}),
         },
       },
       $set: {

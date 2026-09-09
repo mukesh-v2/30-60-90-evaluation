@@ -14,6 +14,8 @@ interface Employee {
   evalDate30?:     string
   evalDate60?:     string
   evalDate90?:     string
+  evalDate180?:    string
+  skippedPeriods?: number[]
 }
 
 function fmt(d: string | Date | undefined): string {
@@ -37,10 +39,13 @@ function getEvalDate(stored: string | undefined, joining: string, days: number):
 export default function EmployeeStatusCard({ employee: e }: { employee: Employee }) {
   const days = daysSince(e.joiningDate)
 
+  const skipped = e.skippedPeriods ?? []
+
   const evalDates = {
-    30: getEvalDate(e.evalDate30, e.joiningDate, 30),
-    60: getEvalDate(e.evalDate60, e.joiningDate, 60),
-    90: getEvalDate(e.evalDate90, e.joiningDate, 90),
+    30:  getEvalDate(e.evalDate30,  e.joiningDate, 30),
+    60:  getEvalDate(e.evalDate60,  e.joiningDate, 60),
+    90:  getEvalDate(e.evalDate90,  e.joiningDate, 90),
+    180: getEvalDate(e.evalDate180, e.joiningDate, 180),
   }
 
   const fields = [
@@ -58,9 +63,10 @@ export default function EmployeeStatusCard({ employee: e }: { employee: Employee
   ]
 
   const evalFields = [
-    { label: '30-Day Eval Due', date: evalDates[30] },
-    { label: '60-Day Eval Due', date: evalDates[60] },
-    { label: '90-Day Eval Due', date: evalDates[90] },
+    { label: '30-Day Eval Due',  date: evalDates[30],  period: 30  },
+    { label: '60-Day Eval Due',  date: evalDates[60],  period: 60  },
+    { label: '90-Day Eval Due',  date: evalDates[90],  period: 90  },
+    { label: '180-Day Eval Due', date: evalDates[180], period: 180 },
   ]
 
   return (
@@ -92,20 +98,28 @@ export default function EmployeeStatusCard({ employee: e }: { employee: Employee
           </p>
         </div>
 
-        <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {evalFields.map(({ label, date }) => {
+        <div className="flex-1 grid grid-cols-1 sm:grid-cols-4 gap-4">
+          {evalFields.map(({ label, date, period }) => {
+            const isSkipped = skipped.includes(period)
             const today    = new Date(); today.setHours(0,0,0,0)
             const evalDay  = new Date(date); evalDay.setHours(0,0,0,0)
-            const isPast   = today > evalDay
+            const isPast   = !isSkipped && today > evalDay
             return (
               <div key={label}
-                className={`rounded-xl px-4 py-3 border ${isPast ? 'bg-orange-50 border-orange-200' : 'bg-gray-50 border-gray-100'}`}>
-                <p className={`text-xs font-medium mb-0.5 ${isPast ? 'text-orange-500' : 'text-gray-400'}`}>
+                className={`rounded-xl px-4 py-3 border ${
+                  isSkipped ? 'bg-gray-50 border-gray-200 opacity-60' :
+                  isPast    ? 'bg-orange-50 border-orange-200' : 'bg-gray-50 border-gray-100'
+                }`}>
+                <p className={`text-xs font-medium mb-0.5 ${isSkipped ? 'text-gray-400' : isPast ? 'text-orange-500' : 'text-gray-400'}`}>
                   {label}
                 </p>
-                <p className={`text-sm font-bold ${isPast ? 'text-orange-600' : 'text-gray-900'}`}>
-                  {fmt(date.toISOString())}
-                </p>
+                {isSkipped ? (
+                  <p className="text-sm font-bold text-gray-400 line-through">Skipped</p>
+                ) : (
+                  <p className={`text-sm font-bold ${isPast ? 'text-orange-600' : 'text-gray-900'}`}>
+                    {fmt(date.toISOString())}
+                  </p>
+                )}
               </div>
             )
           })}

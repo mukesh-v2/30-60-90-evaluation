@@ -1,12 +1,13 @@
-export const EVALUATION_PERIODS = [30, 60, 90] as const
+export const EVALUATION_PERIODS = [30, 60, 90, 180] as const
 
-export const REMINDER_DAYS: Record<30 | 60 | 90, number[]> = {
-  30: [25, 27, 29, 30],
-  60: [55, 57, 59, 60],
-  90: [85, 87, 89, 90],
+export const REMINDER_DAYS: Record<30 | 60 | 90 | 180, number[]> = {
+  30:  [25, 27, 29, 30],
+  60:  [55, 57, 59, 60],
+  90:  [85, 87, 89, 90],
+  180: [160, 165, 170, 175, 179],
 }
 
-export const ALL_REMINDER_DAYS = [25, 27, 29, 30, 55, 57, 59, 60, 85, 87, 89, 90]
+export const ALL_REMINDER_DAYS = [25, 27, 29, 30, 55, 57, 59, 60, 85, 87, 89, 90, 160, 165, 170, 175, 179]
 
 export const EVALUATION_CRITERIA = [
   { key: 'jobKnowledge',        label: 'Job Knowledge / Technical Skills' },
