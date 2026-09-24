@@ -1,4 +1,4 @@
-import { createTransporter, FROM_ADDRESS, CC_ADDRESS, LOGO_ATTACHMENT } from './transporter'
+import { createTransporter, FROM_ADDRESS, resolveCc, LOGO_ATTACHMENT } from './transporter'
 
 export type Decision180 = 'confirm_employment' | 'extend_probation' | 'discontinue_services'
 
@@ -32,7 +32,7 @@ function buildContent(payload: Payload): { subject: string; bodyHtml: string; si
       bodyHtml: `
         <p>Dear ${payload.employeeName},</p>
         <p>Congratulations, and thank you. Following your six-month evaluation, we are very glad to confirm the successful completion of your probation with Envirocare Labs, with effect from ${formatDate(payload.confirmationDate!)}.</p>
-        <p>Over these months you have shown the qualities we value in the role of ${payload.role}, and it is a pleasure to take you on the company rolls.</p>
+        <p>Over these months you have shown the qualities we value in the role of ${payload.role}.</p>
         <p>With your confirmation, your leave entitlement commences from ${formatDate(payload.confirmationDate!)}, in line with the company leave policy. Your manager will also share a few focus areas to support your continued growth.</p>
         <p>We truly value your contribution and look forward to the journey ahead with you.</p>
         <p>${agreementClause}</p>
@@ -126,7 +126,7 @@ export async function sendHRDecision180Email(payload: Payload) {
   await transporter.sendMail({
     from:    `"eSTEP – Envirocare Labs" <${process.env.SMTP_USER}>`,
     to:      payload.employeeEmail,
-    cc:      CC_ADDRESS,
+    cc:      resolveCc(180),
     subject,
     html,
     attachments: [LOGO_ATTACHMENT],

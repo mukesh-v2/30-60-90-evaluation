@@ -10,7 +10,7 @@ import { generateReminder60Template } from '@/lib/email/templates/reminder60'
 import { generateReminder90Template } from '@/lib/email/templates/reminder90'
 import { generateReminder180Template } from '@/lib/email/templates/reminder180'
 import { formatDate } from '@/lib/utils/dateUtils'
-import { CC_ADDRESS, FROM_ADDRESS, createTransporter } from '@/lib/email/transporter'
+import { resolveCc, FROM_ADDRESS, createTransporter } from '@/lib/email/transporter'
 
 export async function POST(
   req: NextRequest,
@@ -83,8 +83,8 @@ export async function POST(
     await transporter.sendMail({
       from: FROM_ADDRESS, 
       to: evaluatorEmail,
-      cc: CC_ADDRESS,
-      // ← uses EMAIL_CC, now guaranteed to be same var
+      cc: resolveCc(period),
+      // ← uses EMAIL_CC, plus EMAIL_CC_180 for 180-day mails
       subject: manualSubject,
       html,
     })

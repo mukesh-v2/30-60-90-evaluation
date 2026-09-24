@@ -77,6 +77,11 @@ function getRating(ev: any, param: string): string {
   return score?.rating ?? ''
 }
 
+function getRemark(ev: any, param: string): string {
+  const score = ev?.scores?.find((s: any) => s.parameter === param)
+  return score?.remark ?? ''
+}
+
 function escapeCsv(val: any): string {
   const str = String(val ?? '')
   if (str.includes(',') || str.includes('"') || str.includes('\n')) {
@@ -102,26 +107,26 @@ export async function GET(req: NextRequest) {
     'Late Marks – Month 1', 'Late Marks – Month 2', 'Late Marks – Month 3', 'Total Late Marks',
     // 30-Day
     '30-Day Eval Date', '30-Day Evaluator',
-    'Role Understanding & Expectation Clarity – Rating',
-    'Process & SOP Alignment – Rating',
-    'Work Discipline & Compliance – Rating',
+    'Role Understanding & Expectation Clarity – Rating', 'Role Understanding & Expectation Clarity – Remark',
+    'Process & SOP Alignment – Rating', 'Process & SOP Alignment – Remark',
+    'Work Discipline & Compliance – Rating', 'Work Discipline & Compliance – Remark',
     '30-Day Submitted On', '30-Day Status',
     '30-Day Assigned Approvers', '30-Day Assigned Approvers Email',
 '30-Day Approved By', '30-Day Approved By Email', '30-Day Approved On', '30-Day Approver Comments',
     // 60-Day
     '60-Day Eval Date', '60-Day Evaluator',
-    'Independent Task Execution – Rating',
-    'Quality & Timeliness of Output – Rating',
-    'Cross-functional Coordination – Rating',
+    'Independent Task Execution – Rating', 'Independent Task Execution – Remark',
+    'Quality & Timeliness of Output – Rating', 'Quality & Timeliness of Output – Remark',
+    'Cross-functional Coordination – Rating', 'Cross-functional Coordination – Remark',
     '60-Day Submitted On', '60-Day Status',
     '60-Day Assigned Approvers', '60-Day Assigned Approvers Email',
 '60-Day Approved By', '60-Day Approved By Email', '60-Day Approved On', '60-Day Approver Comments',
     // 90-Day
     '90-Day Eval Date', '90-Day Evaluator',
-    'Delivery at Role Level – Rating',
-    'Ownership & Accountability – Rating',
-    'Quality & Process Discipline – Rating',
-    'Problem Handling & Initiative – Rating',
+    'Delivery at Role Level – Rating', 'Delivery at Role Level – Remark',
+    'Ownership & Accountability – Rating', 'Ownership & Accountability – Remark',
+    'Quality & Process Discipline – Rating', 'Quality & Process Discipline – Remark',
+    'Problem Handling & Initiative – Rating', 'Problem Handling & Initiative – Remark',
     '90-Day Submitted On', '90-Day Status',
     '90-Day Assigned Approvers', '90-Day Assigned Approvers Email',
 '90-Day Approved By', '90-Day Approved By Email', '90-Day Approved On', '90-Day Approver Comments',
@@ -188,28 +193,28 @@ const assigned90 = getAssignedApprovers((emp as any).evaluators, (ev90 as any)?.
       // 30-Day
       fmtDate(e.evalDate30),
       evalName(ev30),
-      getRating(ev30, PERIOD_30_PARAMS[0]),
-      getRating(ev30, PERIOD_30_PARAMS[1]),
-      getRating(ev30, PERIOD_30_PARAMS[2]),
+      getRating(ev30, PERIOD_30_PARAMS[0]), getRemark(ev30, PERIOD_30_PARAMS[0]),
+      getRating(ev30, PERIOD_30_PARAMS[1]), getRemark(ev30, PERIOD_30_PARAMS[1]),
+      getRating(ev30, PERIOD_30_PARAMS[2]), getRemark(ev30, PERIOD_30_PARAMS[2]),
       fmtDateTime((ev30 as any)?.submittedAt),
       ev30?.status ?? 'pending',
       assigned30.names, assigned30.emails, ap30.names, ap30.emails, ap30.dates, ap30.comments,
       // 60-Day
       fmtDate(e.evalDate60),
       evalName(ev60),
-      getRating(ev60, PERIOD_60_PARAMS[0]),
-      getRating(ev60, PERIOD_60_PARAMS[1]),
-      getRating(ev60, PERIOD_60_PARAMS[2]),
+      getRating(ev60, PERIOD_60_PARAMS[0]), getRemark(ev60, PERIOD_60_PARAMS[0]),
+      getRating(ev60, PERIOD_60_PARAMS[1]), getRemark(ev60, PERIOD_60_PARAMS[1]),
+      getRating(ev60, PERIOD_60_PARAMS[2]), getRemark(ev60, PERIOD_60_PARAMS[2]),
       fmtDateTime((ev60 as any)?.submittedAt),
       ev60?.status ?? 'pending',
       assigned60.names, assigned60.emails, ap60.names, ap60.emails, ap60.dates, ap60.comments,
       // 90-Day
       fmtDate(e.evalDate90),
       evalName(ev90),
-      getRating(ev90, PERIOD_90_PARAMS[0]),
-      getRating(ev90, PERIOD_90_PARAMS[1]),
-      getRating(ev90, PERIOD_90_PARAMS[2]),
-      getRating(ev90, PERIOD_90_PARAMS[3]),
+      getRating(ev90, PERIOD_90_PARAMS[0]), getRemark(ev90, PERIOD_90_PARAMS[0]),
+      getRating(ev90, PERIOD_90_PARAMS[1]), getRemark(ev90, PERIOD_90_PARAMS[1]),
+      getRating(ev90, PERIOD_90_PARAMS[2]), getRemark(ev90, PERIOD_90_PARAMS[2]),
+      getRating(ev90, PERIOD_90_PARAMS[3]), getRemark(ev90, PERIOD_90_PARAMS[3]),
       fmtDateTime((ev90 as any)?.submittedAt),
       ev90?.status ?? 'pending',
       assigned90.names, assigned90.emails, ap90.names, ap90.emails, ap90.dates, ap90.comments,

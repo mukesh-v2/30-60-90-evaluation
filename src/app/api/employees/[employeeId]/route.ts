@@ -44,7 +44,7 @@ export async function PATCH(
 
   // ── Handle evaluator removal: delete orphaned evaluations ──
   if (Array.isArray(body.evaluators)) {
-  const existing      = await Employee.findById(employeeId).select('evaluators').lean()
+  const existing      = await Employee.findById(employeeId).select('evaluators skippedPeriods').lean()
   const existingEvs: any[] = (existing as any)?.evaluators ?? []
 
   // Handle removed evaluators → delete their evaluations
@@ -54,6 +54,14 @@ export async function PATCH(
   if (removedEmails.length > 0) {
     await Evaluation.deleteMany({ employeeId, evaluatorEmail: { $in: removedEmails } })
   }
+
+  // Handle newly added evaluators (including an edited email, which looks like a
+  // remove + add) → create the pending evaluation records they'll need, same as
+  // at employee creation, so reminders can be sent right away instead of 404ing.
+  const addedEmails = incomingEmails.filter((e: string) => !existingEmails.includes(e))
+  const skippedForNewEvals: number[] = Array.isArray(body.skippedPeriods)
+    ? body.skippedPeriods
+    : ((existing as any)?.skippedPeriods ?? [])
 
   body.evaluators = body.evaluators.map((ev: any) => {
     const normalizedEmail = ev.email.toLowerCase().trim()
@@ -86,6 +94,22 @@ export async function PATCH(
 
     return { name: ev.name.trim(), email: normalizedEmail, token30, token60, token90, token180, approvers }
   })
+
+  if (addedEmails.length > 0) {
+    const periods = [30, 60, 90, 180] as const
+    const bulkOps = addedEmails.flatMap((email: string) =>
+      periods
+        .filter(period => !skippedForNewEvals.includes(period))
+        .map(period => ({
+          updateOne: {
+            filter: { employeeId, evaluatorEmail: email, period },
+            update: { $setOnInsert: { employeeId, evaluatorEmail: email, period, status: 'pending' } },
+            upsert: true,
+          },
+        }))
+    )
+    if (bulkOps.length > 0) await Evaluation.bulkWrite(bulkOps)
+  }
 }
 
   const allowed = [
@@ -222,9 +246,13 @@ export async function DELETE(
 
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if ((session.user as any).role !== 'superadmin') {
+    return NextResponse.json({ error: 'Forbidden — Super Admin access required' }, { status: 403 })
+  }
 
   await connectToDatabase()
-  await Employee.findByIdAndDelete(employeeId)
+  const employee = await Employee.findByIdAndDelete(employeeId)
+  if (!employee) return NextResponse.json({ error: 'Employee not found' }, { status: 404 })
   await Evaluation.deleteMany({ employeeId })
   await EmailLog.deleteMany({ employeeId })
 

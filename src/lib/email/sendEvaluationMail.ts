@@ -5,7 +5,7 @@ import { generateReminder180Template } from './templates/reminder180'
 import { formatDate } from '@/lib/utils/dateUtils'
 import { REMINDER_DAYS } from '@/lib/utils/constants'
 import EmailLog from '@/models/EmailLog'
-import { createTransporter, FROM_ADDRESS, CC_ADDRESS, LOGO_ATTACHMENT } from '@/lib/email/transporter'
+import { createTransporter, FROM_ADDRESS, resolveCc, LOGO_ATTACHMENT } from '@/lib/email/transporter'
 
 interface SendMailParams {
   employeeId: string
@@ -57,7 +57,7 @@ export async function sendEvaluationMail(params: SendMailParams): Promise<boolea
 await transporter.sendMail({
   from:    FROM_ADDRESS,       // ← uses EMAIL_FROM, consistent with all other emails
   to:      evaluatorEmail,
-  cc:      CC_ADDRESS,         // ← uses EMAIL_CC, now guaranteed to be same var
+  cc:      resolveCc(period),  // ← uses EMAIL_CC, plus EMAIL_CC_180 for 180-day mails
   subject: emailContent.subject,
   html:    emailContent.html,
   attachments: [LOGO_ATTACHMENT],

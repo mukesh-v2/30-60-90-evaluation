@@ -10,15 +10,17 @@ interface Props {
 }
 
 function PeriodBadge({ status }: { status: 'submitted' | 'approved' | 'pending' | 'upcoming' | 'skipped' }) {
+  // Progress reads pending (yellow) → submitted (blue, awaiting approval) → approved (green, complete) —
+  // green is reserved for the actually-finished state so it doesn't look like a step back from orange.
   const styles = {
-    submitted: 'bg-green-100 text-green-700',
-    approved:  'bg-orange-100 text-orange-700',
+    submitted: 'bg-blue-100 text-blue-700',
+    approved:  'bg-green-100 text-green-700',
     pending:   'bg-yellow-100 text-yellow-700',
     upcoming:  'bg-gray-100 text-gray-400',
     skipped:   'bg-gray-100 text-gray-400 italic',
   }
   const labels = {
-    submitted: 'Done',
+    submitted: 'Submitted',
     approved:  'Approved',
     pending:   'Pending',
     upcoming:  '—',

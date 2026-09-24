@@ -54,7 +54,7 @@ export default function MISReportPage() {
               'Leaves (Month 1, 2, 3 + Total)',
               'Late Marks (Month 1, 2, 3 + Total)',
               '30/60/90-Day Eval Date & Evaluator',
-              'Parameter-wise Ratings per Period',
+              'Parameter-wise Ratings & Remarks per Period',
               'Submitted On per Period',
               'Eval Status per Period',
               'All Approvers (pipe-separated)',

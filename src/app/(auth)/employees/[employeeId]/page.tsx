@@ -10,6 +10,7 @@ import ManualReminderPanel from '@/components/employees/ManualReminderPanel'  //
 import Link from 'next/link'
 import { formatDate } from '@/lib/utils/dateUtils'
 import ExitEmployeeButton from '@/components/employees/ExitEmployeeButton'
+import DeleteEmployeeButton from '@/components/employees/DeleteEmployeeButton'
 import AttendanceTable from '@/components/employees/AttendanceTable'
 import HRDecisionPanel from '@/components/employees/HRDecisionPanel'
 import PDFDownloadButton from '@/components/employees/PDFDownloadButton'
@@ -70,6 +71,7 @@ export default async function EmployeeDetailPage({
     )}
     <Link href="/employees" className="btn-secondary">← Back</Link>
     <Link href={`/employees/${employeeId}/edit`} className="btn-secondary">Edit</Link>
+    <DeleteEmployeeButton employeeId={employeeId} employeeName={emp.name} />
   </div>
 )}
       </Reveal>

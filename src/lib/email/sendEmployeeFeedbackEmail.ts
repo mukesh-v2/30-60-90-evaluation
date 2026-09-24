@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import { createTransporter, CC_ADDRESS, LOGO_ATTACHMENT } from './transporter'
+import { createTransporter, resolveCc, LOGO_ATTACHMENT } from './transporter'
 import { IParameterScore } from '@/models/Evaluation'
 
 interface ApprovalEntry {
@@ -239,7 +239,7 @@ ${(() => {
   await transporter.sendMail({
     from:    `"eSTEP – Envirocare Labs" <${process.env.SMTP_USER}>`,
     to:      payload.employeeEmail,
-    cc:      CC_ADDRESS,
+    cc:      resolveCc(payload.period),
     subject,
     html,
     attachments: [LOGO_ATTACHMENT],

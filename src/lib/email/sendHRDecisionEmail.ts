@@ -1,4 +1,4 @@
-import { createTransporter, CC_ADDRESS, LOGO_ATTACHMENT } from './transporter'
+import { createTransporter, resolveCc, LOGO_ATTACHMENT } from './transporter'
 import { getScore, computeAverage, averageLabel } from '@/lib/utils/scoreUtils'
 
 type Decision = 'continue_probation' | 'discontinue_services' | 'exceeds_expectations'
@@ -437,7 +437,7 @@ export async function sendHRDecisionEmail(payload: Payload) {
   await transporter.sendMail({
     from:    `"eSTEP – Envirocare Labs" <${process.env.SMTP_USER}>`,
     to:      payload.employeeEmail,
-    cc:      CC_ADDRESS,
+    cc:      resolveCc(payload.evaluations.some(e => e.period === 180) ? 180 : undefined),
     subject,
     html,
     attachments: [LOGO_ATTACHMENT],

@@ -1,4 +1,4 @@
-import { createTransporter, FROM_ADDRESS, CC_ADDRESS, LOGO_ATTACHMENT } from '@/lib/email/transporter'
+import { createTransporter, FROM_ADDRESS, resolveCc, LOGO_ATTACHMENT } from '@/lib/email/transporter'
 
 const PERIOD_LABEL: Record<number, string> = {
   30:  '30-Day (One Month)',
@@ -172,7 +172,7 @@ export async function sendApproverConfirmation(payload: Payload) {
   await transporter.sendMail({
     from:    FROM_ADDRESS,
     to:      payload.to,
-    cc:      CC_ADDRESS,
+    cc:      resolveCc(payload.period),
     subject: `Approval Confirmed — ${payload.employeeName} · ${PERIOD_LABEL[payload.period]}`,
     html,
     attachments: [LOGO_ATTACHMENT],

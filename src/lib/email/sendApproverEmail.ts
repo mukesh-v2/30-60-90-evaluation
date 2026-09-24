@@ -1,4 +1,4 @@
-import { createTransporter, FROM_ADDRESS, CC_ADDRESS, LOGO_ATTACHMENT } from '@/lib/email/transporter'
+import { createTransporter, FROM_ADDRESS, resolveCc, LOGO_ATTACHMENT } from '@/lib/email/transporter'
 
 interface ApproverEmailPayload {
   to:            string
@@ -220,7 +220,7 @@ export async function sendApproverEmail(payload: ApproverEmailPayload) {
   await transporter.sendMail({
     from:    FROM_ADDRESS,
     to:      payload.to,
-    cc:      CC_ADDRESS,
+    cc:      resolveCc(payload.period),
     subject: `Action Required: Review ${payload.employeeName}'s ${PERIOD_LABEL[payload.period]} Evaluation`,
     html,
     attachments: [LOGO_ATTACHMENT],
