@@ -76,9 +76,9 @@ export async function sendWelcomeEmail(payload: WelcomeEmailPayload) {
                 <p style="font-size:13px;font-weight:700;color:#60ae56;margin:0 0 12px;letter-spacing:0.5px;">At every stage, eSTEP reflects who we are:</p>
                 <table cellpadding="0" cellspacing="0">
                   <tr><td style="padding:4px 0;font-size:14px;color:#374151;"><strong>Care</strong> – We support you at every step of your journey</td></tr>
+                  <tr><td style="padding:4px 0;font-size:14px;color:#374151;"><strong>Growth</strong> – We focus on continuous learning and development</td></tr>
                   <tr><td style="padding:4px 0;font-size:14px;color:#374151;"><strong>Collaboration</strong> – We grow stronger together through shared goals</td></tr>
                   <tr><td style="padding:4px 0;font-size:14px;color:#374151;"><strong>Trust</strong> – We empower you with ownership and transparency</td></tr>
-                  <tr><td style="padding:4px 0;font-size:14px;color:#374151;"><strong>Growth</strong> – We focus on continuous learning and development</td></tr>
                   <tr><td style="padding:4px 0;font-size:14px;color:#374151;"><strong>Quality</strong> – We strive for excellence in everything we do</td></tr>
                 </table>
               </td></tr>
