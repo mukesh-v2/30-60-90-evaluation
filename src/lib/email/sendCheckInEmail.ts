@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import { createTransporter, resolveCc, LOGO_ATTACHMENT } from './transporter'
+import { createTransporter, resolveCc, LOGO_URL } from './transporter'
 
 interface CheckInEmailPayload {
   employeeName: string
@@ -65,7 +65,7 @@ export async function sendCheckInEmail(payload: CheckInEmailPayload): Promise<vo
   <tr><td align="center" style="padding:0 16px;">
 
     <!-- Logo outside card -->
-    <img src="cid:envirocare-logo" alt="Envirocare Labs" width="300" height="80"/>
+    <img src="${LOGO_URL}" alt="Envirocare Labs" width="300" height="80"/>
 
     <!-- eSTEP brand title -->
     <p style="margin:8px 0 4px;font-size:26px;font-weight:bold;letter-spacing:2px;line-height:1;">
@@ -162,6 +162,5 @@ export async function sendCheckInEmail(payload: CheckInEmailPayload): Promise<vo
     cc: resolveCc(payload.period),
     subject,
     html,
-    attachments: [LOGO_ATTACHMENT],
   })
 }

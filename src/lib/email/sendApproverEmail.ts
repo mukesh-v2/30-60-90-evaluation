@@ -1,4 +1,4 @@
-import { createTransporter, FROM_ADDRESS, resolveCc, LOGO_ATTACHMENT } from '@/lib/email/transporter'
+import { createTransporter, FROM_ADDRESS, resolveCc, LOGO_URL } from '@/lib/email/transporter'
 
 interface ApproverEmailPayload {
   to:            string
@@ -46,7 +46,7 @@ export async function sendApproverEmail(payload: ApproverEmailPayload) {
   style="background:linear-gradient(135deg,#eef3fc 0%,#e8f5e6 100%);padding:32px 0;">
   <tr><td align="center" style="padding:0 16px;">
 
-    <img src="cid:envirocare-logo"
+    <img src="${LOGO_URL}"
          alt="Envirocare Labs" width="300" height="80"/>
 
     <p style="margin:8px 0 4px;font-size:26px;font-weight:bold;letter-spacing:2px;line-height:1;">
@@ -223,6 +223,5 @@ export async function sendApproverEmail(payload: ApproverEmailPayload) {
     cc:      resolveCc(payload.period),
     subject: `Action Required: Review ${payload.employeeName}'s ${PERIOD_LABEL[payload.period]} Evaluation`,
     html,
-    attachments: [LOGO_ATTACHMENT],
   })
 }

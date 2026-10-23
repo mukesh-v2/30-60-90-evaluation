@@ -1,4 +1,4 @@
-import { createTransporter, resolveCc, LOGO_ATTACHMENT } from './transporter'
+import { createTransporter, resolveCc, LOGO_URL } from './transporter'
 import { getScore, computeAverage, averageLabel } from '@/lib/utils/scoreUtils'
 
 type Decision = 'continue_probation' | 'discontinue_services' | 'exceeds_expectations'
@@ -346,7 +346,7 @@ export async function sendHRDecisionEmail(payload: Payload) {
   style="background:linear-gradient(135deg,#eef3fc 0%,#e8f5e6 100%);padding:32px 0;">
   <tr><td align="center" style="padding:0 16px;">
 
-    <img src="cid:envirocare-logo"
+    <img src="${LOGO_URL}"
          alt="Envirocare Labs" width="300" height="80"/>
 
     <p style="margin:8px 0 4px;font-size:26px;font-weight:bold;letter-spacing:2px;line-height:1;">
@@ -440,6 +440,5 @@ export async function sendHRDecisionEmail(payload: Payload) {
     cc:      resolveCc(payload.evaluations.some(e => e.period === 180) ? 180 : undefined),
     subject,
     html,
-    attachments: [LOGO_ATTACHMENT],
   })
 }

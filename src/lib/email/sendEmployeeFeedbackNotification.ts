@@ -1,4 +1,4 @@
-import { createTransporter, LOGO_ATTACHMENT } from './transporter'
+import { createTransporter, LOGO_URL } from './transporter'
 import { EMPLOYEE_FEEDBACK_180_QUESTIONS, employeeFeedback180ScaleLabel } from '@/lib/utils/employeeFeedback180'
 
 const PERIOD_LABEL: Record<30 | 60 | 90 | 180, string> = {
@@ -94,7 +94,7 @@ export async function sendEmployeeFeedbackNotification(payload: FeedbackNotifica
   <tr><td align="center" style="padding:0 16px;">
 
     <!-- Logo -->
-    <img src="cid:envirocare-logo"
+    <img src="${LOGO_URL}"
          alt="Envirocare Labs" width="300" height="80"/>
 
     <!-- eSTEP brand title -->
@@ -196,6 +196,5 @@ export async function sendEmployeeFeedbackNotification(payload: FeedbackNotifica
     to:      payload.to,
     subject: `Employee Feedback Received — ${payload.employeeName} · ${PERIOD_LABEL[payload.period]}`,
     html,
-    attachments: [LOGO_ATTACHMENT],
   })
 }

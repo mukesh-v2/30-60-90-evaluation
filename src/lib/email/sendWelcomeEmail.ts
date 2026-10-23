@@ -1,4 +1,4 @@
-import { createTransporter, CC_ADDRESS, LOGO_ATTACHMENT } from './transporter'
+import { createTransporter, CC_ADDRESS, LOGO_URL } from './transporter'
 
 
 interface WelcomeEmailPayload {
@@ -40,7 +40,7 @@ export async function sendWelcomeEmail(payload: WelcomeEmailPayload) {
   <tr><td align="center" style="padding:0 16px;">
       
     <img
-      src="cid:envirocare-logo"
+      src="${LOGO_URL}"
       alt="Envirocare Labs"
       width="300"
       height="80"
@@ -150,6 +150,5 @@ export async function sendWelcomeEmail(payload: WelcomeEmailPayload) {
     cc: ccList.length > 0 ? ccList.join(', ') : undefined,
     subject: 'Welcome to eSTEP: Your 30-60-90 Growth Journey',
     html,
-    attachments: [LOGO_ATTACHMENT],
   })
 }

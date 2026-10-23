@@ -5,7 +5,7 @@ import { generateReminder180Template } from './templates/reminder180'
 import { formatDate } from '@/lib/utils/dateUtils'
 import { REMINDER_DAYS } from '@/lib/utils/constants'
 import EmailLog from '@/models/EmailLog'
-import { createTransporter, FROM_ADDRESS, resolveCc, LOGO_ATTACHMENT } from '@/lib/email/transporter'
+import { createTransporter, FROM_ADDRESS, resolveCc } from '@/lib/email/transporter'
 
 interface SendMailParams {
   employeeId: string
@@ -60,7 +60,6 @@ await transporter.sendMail({
   cc:      resolveCc(period),  // ← uses EMAIL_CC, plus EMAIL_CC_180 for 180-day mails
   subject: emailContent.subject,
   html:    emailContent.html,
-  attachments: [LOGO_ATTACHMENT],
 })
 
     await EmailLog.create({ employeeId, evaluatorEmail, period, dayTrigger, sentAt: new Date(), status: 'sent' })
