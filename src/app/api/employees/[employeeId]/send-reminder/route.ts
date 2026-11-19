@@ -10,6 +10,7 @@ import { generateReminder60Template } from '@/lib/email/templates/reminder60'
 import { generateReminder90Template } from '@/lib/email/templates/reminder90'
 import { generateReminder180Template } from '@/lib/email/templates/reminder180'
 import { formatDate } from '@/lib/utils/dateUtils'
+import { generateToken } from '@/lib/utils/tokenUtils'
 import { resolveCc, FROM_ADDRESS, createTransporter } from '@/lib/email/transporter'
 
 export async function POST(
@@ -24,28 +25,60 @@ export async function POST(
   try {
     await connectToDatabase()
 
-    const { evaluatorEmail, evaluatorToken, period, evaluatorName } = await req.json()
+    const { evaluatorEmail, period, evaluatorName } = await req.json()
 
-    // Block send if already submitted
-    const evaluation = await Evaluation.findOne({
-      employeeId,
-      evaluatorEmail,
-      period,
-    })
-
-    if (!evaluation) {
-      return NextResponse.json({ error: 'Evaluation record not found' }, { status: 404 })
+    if (![30, 60, 90, 180].includes(period)) {
+      return NextResponse.json({ error: 'Invalid evaluation period' }, { status: 400 })
     }
 
+    const employee = await Employee.findById(employeeId).lean()
+    if (!employee) return NextResponse.json({ error: 'Employee not found' }, { status: 404 })
+
+    const evaluator = employee.evaluators?.find(
+      (ev: any) => ev.email?.toLowerCase() === String(evaluatorEmail ?? '').toLowerCase()
+    )
+    if (!evaluator) return NextResponse.json({ error: 'Evaluator not found' }, { status: 404 })
+
+    if (employee.skippedPeriods?.includes(period)) {
+      return NextResponse.json(
+        { error: `${period}-day evaluation is skipped for this employee.` },
+        { status: 400 }
+      )
+    }
+
+    // Employees created before the 180-day stage was added have no 180-day token
+    // or pending Evaluation record. Create them here so the reminder can go out.
+    const tokenKey = `token${period}` as 'token30' | 'token60' | 'token90' | 'token180'
+    let evaluatorToken: string | undefined = (evaluator as any)[tokenKey]
+    if (!evaluatorToken) {
+      evaluatorToken = generateToken()
+      await Employee.updateOne(
+        { _id: employeeId, 'evaluators.email': evaluator.email },
+        { $set: { [`evaluators.$.${tokenKey}`]: evaluatorToken } }
+      )
+    }
+
+    const evaluation = await Evaluation.findOneAndUpdate(
+      { employeeId, evaluatorEmail: evaluator.email, period },
+      {
+        $setOnInsert: {
+          employeeId,
+          evaluatorName: evaluator.name,
+          evaluatorEmail: evaluator.email,
+          period,
+          status: 'pending',
+        },
+      },
+      { upsert: true, new: true }
+    )
+
+    // Block send if already submitted
     if (evaluation.status === 'submitted') {
       return NextResponse.json(
         { error: 'Evaluation already submitted. Reminder not sent.' },
         { status: 400 }
       )
     }
-
-    const employee = await Employee.findById(employeeId).lean()
-    if (!employee) return NextResponse.json({ error: 'Employee not found' }, { status: 404 })
 
     const evaluationLink = `${process.env.APP_BASE_URL}/evaluate/${evaluatorToken}`
 
